@@ -916,6 +916,8 @@ export default {
   'scheduled on {0} days': { one: 'заплановано на {0} день', few: 'заплановано на {0} дні', many: 'заплановано на {0} днів' },
   'scheduled on {0} day': 'заплановано на {0} день',
   'These are added as new routines. Nothing you already have is touched.': 'Вони додаються як нові програми. Нічого з того, що в тебе вже є, не зміниться.',
+  "The routines you already have from this plan are replaced by this version, with any changes you made to them. Logged workouts stay.": "Програми з цього плану, які в тебе вже є, замінюються цією версією разом із твоїми змінами. Записані тренування залишаються.",
+  "Plan updated": "План оновлено",
   '{0} exercise in the file isn’t in your library and was left out.': '{0} вправа з файлу відсутня в твоїй бібліотеці й була пропущена.',
   '{0} exercises in the file aren’t in your library and were left out.': '{0} вправ з файлу відсутні в твоїй бібліотеці й були пропущені.',
   'Use this weekly schedule': 'Використати цей розклад тижня',

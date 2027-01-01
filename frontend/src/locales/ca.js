@@ -751,6 +751,8 @@ export default {
   'scheduled on {0} days': 'programat {0} dies',
   'scheduled on {0} day': 'programat {0} dia',
   'These are added as new routines. Nothing you already have is touched.': 'S\'afegeixen com a rutines noves. No es modificarà res del que ja tens.',
+  "The routines you already have from this plan are replaced by this version, with any changes you made to them. Logged workouts stay.": "Les rutines que ja tens d’aquest pla se substitueixen per aquesta versió, també els canvis que hi has fet. Els entrenaments registrats es queden.",
+  "Plan updated": "Pla actualitzat",
   '{0} exercise in the file isn’t in your library and was left out.': '{0} exercici del fitxer no és a la biblioteca i s\'ha deixat fora.',
   'Use this weekly schedule': 'Fes servir aquesta planificació setmanal',
   'Replaces your current Mon–Sun assignments.': 'Substitueix les assignacions actuals de dilluns a diumenge.',

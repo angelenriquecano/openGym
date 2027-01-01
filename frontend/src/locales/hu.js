@@ -1065,6 +1065,8 @@ export default {
   'scheduled on {0} days': '{0} napra betervezve',
   'scheduled on {0} day': '{0} napra betervezve',
   'These are added as new routines. Nothing you already have is touched.': 'Ezek új rutinként kerülnek be. Semmihez nem nyúlunk, ami már megvan.',
+  "The routines you already have from this plan are replaced by this version, with any changes you made to them. Logged workouts stay.": "Az ebből a tervből már meglévő rutinjaidat ez a változat váltja fel, a módosításaiddal együtt. A naplózott edzések megmaradnak.",
+  "Plan updated": "Terv frissítve",
   '{0} exercise in the file isn’t in your library and was left out.': '{0} gyakorlat a fájlban nincs a könyvtáradban, ezért kimaradt.',
   '{0} exercises in the file aren’t in your library and were left out.': '{0} gyakorlat a fájlban nincs a könyvtáradban, ezért kimaradt.',
   'Use this weekly schedule': 'Heti beosztás alkalmazása',

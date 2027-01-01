@@ -1088,6 +1088,8 @@ export default {
   'scheduled on {0} days': '{0} güne planlandı',
   'scheduled on {0} day': '{0} güne planlandı',
   'These are added as new routines. Nothing you already have is touched.': 'Bunlar yeni rutin olarak eklenir. Zaten sahip olduğun hiçbir şeye dokunulmaz.',
+  "The routines you already have from this plan are replaced by this version, with any changes you made to them. Logged workouts stay.": "Bu plandan zaten sahip olduğun rutinler, yaptığın değişikliklerle birlikte bu sürümle değiştirilir. Kaydedilmiş antrenmanlar kalır.",
+  "Plan updated": "Plan güncellendi",
   '{0} exercise in the file isn’t in your library and was left out.': 'Dosyadaki {0} egzersiz kitaplığında yok ve atlandı.',
   '{0} exercises in the file aren’t in your library and were left out.': 'Dosyadaki {0} egzersiz kitaplığında yok ve atlandı.',
   'Use this weekly schedule': 'Bu hafta programını kullan',

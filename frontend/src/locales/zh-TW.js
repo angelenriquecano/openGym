@@ -1080,6 +1080,8 @@ export default {
   'scheduled on {0} days': '已排定於 {0} 天',
   'scheduled on {0} day': '已排定於 {0} 天',
   'These are added as new routines. Nothing you already have is touched.': '它們會以新課表的形式新增。你現有的內容完全不會動到。',
+  "The routines you already have from this plan are replaced by this version, with any changes you made to them. Logged workouts stay.": "你已有的這份計畫的課表會換成這個版本，包括你做過的修改。已記錄的訓練會保留。",
+  "Plan updated": "計畫已更新",
   '{0} exercise in the file isn’t in your library and was left out.': '檔案中有 {0} 個動作不在現有資料庫中，已自動略過。',
   '{0} exercises in the file aren’t in your library and were left out.': '檔案中有 {0} 個動作不在現有資料庫中，已自動略過。',
   'Use this weekly schedule': '套用此每週排程',

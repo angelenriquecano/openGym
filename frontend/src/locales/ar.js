@@ -951,6 +951,8 @@ export default {
   'scheduled on {0} days': 'مجدول في {0} أيام',
   'scheduled on {0} day': 'مجدول في {0} يوم',
   'These are added as new routines. Nothing you already have is touched.': 'تُضاف هذه كروتينات جديدة. لا يُمسّ أي شيء لديك حاليًا.',
+  "The routines you already have from this plan are replaced by this version, with any changes you made to them. Logged workouts stay.": "تُستبدل الروتينات التي لديك من هذه الخطة بهذه النسخة، بما في ذلك تعديلاتك عليها. التمارين المسجّلة تبقى.",
+  "Plan updated": "تم تحديث الخطة",
   '{0} exercise in the file isn’t in your library and was left out.': 'هناك {0} تمرين في الملف غير موجود في مكتبتك وتم استبعاده.',
   '{0} exercises in the file aren’t in your library and were left out.': '{0} تمارين في الملف غير موجودة في مكتبتك وتم استبعادها.',
   'Use this weekly schedule': 'استخدم هذا الجدول الأسبوعي',

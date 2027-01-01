@@ -1088,6 +1088,8 @@ export default {
   'scheduled on {0} days': { one: 'zaplanowano na {0} dzień', few: 'zaplanowano na {0} dni', many: 'zaplanowano na {0} dni' },
   'scheduled on {0} day': 'zaplanowano na {0} dzień',
   'These are added as new routines. Nothing you already have is touched.': 'Zostaną dodane jako nowe plany treningowe. Niczego, co już masz, nie ruszamy.',
+  "The routines you already have from this plan are replaced by this version, with any changes you made to them. Logged workouts stay.": "Plany treningowe, które już masz z tego planu, zostaną zastąpione tą wersją, razem z twoimi zmianami. Zapisane treningi zostają.",
+  "Plan updated": "Plan zaktualizowany",
   '{0} exercise in the file isn’t in your library and was left out.': 'Pominięto {0} ćwiczenie z pliku, którego nie ma w twojej bibliotece.',
   '{0} exercises in the file aren’t in your library and were left out.': { one: 'Pominięto {0} ćwiczenie z pliku, których nie ma w twojej bibliotece.', few: 'Pominięto {0} ćwiczenia z pliku, których nie ma w twojej bibliotece.', many: 'Pominięto {0} ćwiczeń z pliku, których nie ma w twojej bibliotece.', other: 'Pominięto {0} ćwiczeń z pliku, których nie ma w twojej bibliotece.' },
   'Use this weekly schedule': 'Użyj tego harmonogramu tygodnia',

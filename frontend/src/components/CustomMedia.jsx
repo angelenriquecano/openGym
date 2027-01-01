@@ -116,11 +116,11 @@ export function CustomThumb({ ex }) {
 
 // #246's card, as a <button> rather than a link: nothing on the page points at the address, so
 // the browser has nothing to prefetch or preconnect to.
-export function LinkCard({ url, compact, mini }) {
+export function LinkCard({ url, title, compact, mini }) {
   const u = cleanUrl(url)
   if (!u) return null
   const yt = youtubeId(u)
-  if (yt) return <YouTubeVideo key={yt} videoId={yt} compact={compact} mini={mini} />
+  if (yt) return <YouTubeVideo key={yt} videoId={yt} title={title} compact={compact} mini={mini} />
   const video = linkKind(u) === 'video'
   let host = ''
   try { host = new URL(u).hostname } catch { /* cleanUrl already vouched for it */ }

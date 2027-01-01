@@ -1167,6 +1167,8 @@ export default {
   "scheduled on {0} days": "planlagt på {0} dage",
   "scheduled on {0} day": "planlagt på {0} dag",
   "These are added as new routines. Nothing you already have is touched.": "De tilføjes som nye rutiner. Intet af det, du allerede har, bliver rørt.",
+  "The routines you already have from this plan are replaced by this version, with any changes you made to them. Logged workouts stay.": "De rutiner, du allerede har fra denne plan, erstattes af denne version, også dine ændringer i dem. Loggede træninger bliver.",
+  "Plan updated": "Plan opdateret",
   "{0} exercise in the file isn’t in your library and was left out.": "{0} øvelse i filen er ikke i dit bibliotek og blev udeladt.",
   "{0} exercises in the file aren’t in your library and were left out.": "{0} øvelser i filen er ikke i dit bibliotek og blev udeladt.",
   "Use this weekly schedule": "Brug denne ugeplan",

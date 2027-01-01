@@ -1220,6 +1220,8 @@ export const PT_BR_OVERRIDES = {
   'Import a plan file': 'Importar arquivo do plano',
   'Plan file saved. Send it to a friend!': 'Arquivo do plano salvo. Manda pra um amigo!',
   'These are added as new routines. Nothing you already have is touched.': 'Elas entram como rotinas novas. Nada do que você já tem é alterado.',
+  "The routines you already have from this plan are replaced by this version, with any changes you made to them. Logged workouts stay.": "As rotinas que você já tem deste plano são substituídas por esta versão, incluindo as mudanças que você fez nelas. Os treinos registrados ficam.",
+  "Plan updated": "Plano atualizado",
   '{0} exercise in the file isn’t in your library and was left out.': '{0} exercício do arquivo não está na sua biblioteca e foi ignorado.',
   '{0} exercises in the file aren’t in your library and were left out.': '{0} exercícios do arquivo não estão na sua biblioteca e foram ignorados.',
   'Replaces your current Mon–Sun assignments.': 'Substitui os dias definidos de segunda a domingo.',

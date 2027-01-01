@@ -42,6 +42,14 @@ describe('the routine note in a workout (#1742)', () => {
     expect(cards()[0].querySelector('textarea, input')).toBeNull()
   })
 
+  it('a video the note links to is a card under it, and nothing loads before a tap', () => {
+    const r = { ...push, note: 'Strict rests.\nFollow along (@coach): https://www.youtube.com/watch?v=99QhMQoxmOk' }
+    mount({ routines: [r], entries: [entry('0025', 'push')] })
+    expect(cards()[0].querySelector('.wk-rnote-b').textContent).toBe('Strict rests.')
+    expect(container.querySelector('.youtube-video .exlink-title').textContent).toBe('Follow along (@coach)')
+    expect(container.querySelector('iframe')).toBeNull()
+  })
+
   it('is there in the one-at-a-time view too', () => {
     mount({ routines: [push], entries: [entry('0025', 'push')], view: 'focus' })
     expect(cards()).toHaveLength(1)

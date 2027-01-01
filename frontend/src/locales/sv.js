@@ -1108,6 +1108,8 @@ export default {
   'scheduled on {0} days': 'schemalagd på {0} dagar',
   'scheduled on {0} day': 'schemalagd på {0} dag',
   'These are added as new routines. Nothing you already have is touched.': 'De läggs till som nya rutiner. Inget du redan har ändras.',
+  "The routines you already have from this plan are replaced by this version, with any changes you made to them. Logged workouts stay.": "Rutinerna du redan har från den här planen ersätts av den här versionen, även dina ändringar i dem. Loggade pass finns kvar.",
+  "Plan updated": "Planen uppdaterad",
   '{0} exercise in the file isn’t in your library and was left out.': '{0} övning i filen finns inte i ditt bibliotek och utelämnades.',
   '{0} exercises in the file aren’t in your library and were left out.': '{0} övningar i filen finns inte i ditt bibliotek och utelämnades.',
   'Use this weekly schedule': 'Använd det här veckoschemat',

@@ -836,6 +836,8 @@ export default {
   "scheduled on {0} days": "{0}日分の予定あり",
   "scheduled on {0} day": "{0}日分の予定あり",
   "These are added as new routines. Nothing you already have is touched.": "新しいルーティンとして追加します。既存のデータは変更しません。",
+  "The routines you already have from this plan are replaced by this version, with any changes you made to them. Logged workouts stay.": "このプランの既存のルーティンは、加えた変更も含めてこのバージョンに置き換わります。記録済みのワークアウトは残ります。",
+  "Plan updated": "プランを更新しました",
   "{0} exercise in the file isn’t in your library and was left out.": "ファイル内の{0}種目はライブラリにないため、除外しました。",
   "{0} exercises in the file aren’t in your library and were left out.": "ファイル内の{0}種目はライブラリにないため、除外しました。",
   "Use this weekly schedule": "この週間スケジュールを使う",

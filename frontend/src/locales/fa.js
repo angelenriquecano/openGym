@@ -932,6 +932,8 @@ export default {
   "scheduled on {0} days": "برای {0} روز برنامه‌ریزی شده است",
   "scheduled on {0} day": "در {0} روز برنامه‌ریزی شد",
   "These are added as new routines. Nothing you already have is touched.": "این موارد به عنوان روتین‌های جدید اضافه می‌شوند و تغییری در برنامه‌های قبلی شما ایجاد نمی‌شود.",
+  "The routines you already have from this plan are replaced by this version, with any changes you made to them. Logged workouts stay.": "روتین‌هایی که از این برنامه دارید، همراه با تغییرات شما، با این نسخه جایگزین می‌شوند. تمرین‌های ثبت‌شده باقی می‌مانند.",
+  "Plan updated": "برنامه به‌روزرسانی شد",
   "{0} exercise in the file isn’t in your library and was left out.": "تمرین {0} در فایل در کتابخانه شما نیست و حذف شده است.",
   "{0} exercises in the file aren’t in your library and were left out.": "{0} تمرین موجود در فایل در کتابخانه شما نیست و حذف شده است.",
   "Use this weekly schedule": "از این برنامه هفتگی استفاده کنید",

@@ -1174,6 +1174,8 @@ export default {
   'scheduled on {0} days': '{0} দিনে শিডিউল করা',
   'scheduled on {0} day': '{0} দিনে শিডিউল করা',
   'These are added as new routines. Nothing you already have is touched.': 'এগুলো নতুন রুটিন হিসেবে যোগ হয়। আপনার আগের কিছুই বদলায় না।',
+  "The routines you already have from this plan are replaced by this version, with any changes you made to them. Logged workouts stay.": "এই প্ল্যানের যে রুটিনগুলো আপনার কাছে আছে, সেগুলো আপনার করা পরিবর্তনসহ এই সংস্করণ দিয়ে বদলে যাবে। লগ করা ওয়ার্কআউট থেকে যাবে।",
+  "Plan updated": "প্ল্যান আপডেট হয়েছে",
   '{0} exercise in the file isn’t in your library and was left out.': 'ফাইলের {0}টি ব্যায়াম আপনার লাইব্রেরিতে নেই, তাই বাদ দেওয়া হয়েছে।',
   '{0} exercises in the file aren’t in your library and were left out.': 'ফাইলের {0}টি ব্যায়াম আপনার লাইব্রেরিতে নেই, তাই বাদ দেওয়া হয়েছে।',
   'Use this weekly schedule': 'এই সাপ্তাহিক সূচি ব্যবহার করুন',

@@ -23,6 +23,22 @@ export function youtubeLinks(notes = '') {
     .map(url => [youtubeId(url), url]).filter(([id]) => id)).values()]
 }
 
+/**
+ * A note's videos, apart from its text: a line with a YouTube link becomes { url, title } (the title
+ * is what the line says before the link, "How to (@channel): https://…"), the other lines stay text.
+ * A link the app can't play, and every link in the offline build, stays in the text as written.
+ */
+export function splitVideoNote(note) {
+  const videos = new Map(), text = []
+  for (const line of String(note || '').split('\n')) {
+    const urls = youtubeLinks(line)
+    if (!urls.length) { text.push(line); continue }
+    const title = line.slice(0, line.search(/https?:\/\//)).replace(/[\s:]+$/, '').trim()
+    for (const url of urls) if (!videos.has(youtubeId(url))) videos.set(youtubeId(url), { url, title: urls.length === 1 ? title : '' })
+  }
+  return { text: text.join('\n').trim(), videos: [...videos.values()] }
+}
+
 // "Watch on YouTube" on every exercise: a plain search for the exercise's English catalogue name
 // plus "form" (a custom exercise searches its own name). No API, no key, nothing embedded: the
 // address is only built here, and only opened after a tap (in the YouTube app where the phone

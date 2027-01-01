@@ -1133,6 +1133,8 @@ export default {
   "scheduled on {0} days": { one: "suplanuota {0} dieną", few: "suplanuota {0} dienas", many: "suplanuota {0} dienos", other: "suplanuota {0} dienų" },
   "scheduled on {0} day": "suplanuota {0} dieną",
   "These are added as new routines. Nothing you already have is touched.": "Jos bus pridėtos kaip naujos programos. Jūsų turimos programos lieka nepaliestos.",
+  "The routines you already have from this plan are replaced by this version, with any changes you made to them. Logged workouts stay.": "Šio plano programos, kurias jau turite, pakeičiamos šia versija, kartu su jūsų pakeitimais. Užregistruotos treniruotės lieka.",
+  "Plan updated": "Planas atnaujintas",
   "{0} exercise in the file isn’t in your library and was left out.": "{0} pratimas faile nėra jūsų bibliotekoje ir buvo praleistas.",
   "{0} exercises in the file aren’t in your library and were left out.": { one: "{0} pratimas faile nėra jūsų bibliotekoje ir buvo praleistas.", few: "{0} pratimai faile nėra jūsų bibliotekoje ir buvo praleisti.", many: "{0} pratimo faile nėra jūsų bibliotekoje ir buvo praleisti.", other: "{0} pratimų faile nėra jūsų bibliotekoje ir buvo praleisti." },
   "Use this weekly schedule": "Naudoti šį savaitės grafiką",

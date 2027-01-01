@@ -1132,6 +1132,8 @@ export default {
   'scheduled on {0} days': 'lên lịch vào {0} ngày',
   'scheduled on {0} day': 'lên lịch vào {0} ngày',
   'These are added as new routines. Nothing you already have is touched.': 'Các mục này được thêm vào làm lịch tập mới. Dữ liệu hiện có của bạn sẽ không bị ảnh hưởng.',
+  "The routines you already have from this plan are replaced by this version, with any changes you made to them. Logged workouts stay.": "Các lịch tập bạn đã có từ kế hoạch này được thay bằng phiên bản này, kể cả những thay đổi của bạn. Buổi tập đã ghi vẫn được giữ.",
+  "Plan updated": "Đã cập nhật kế hoạch",
   '{0} exercise in the file isn’t in your library and was left out.': '{0} bài tập trong tệp không có trong thư viện của bạn và đã được bỏ qua.',
   '{0} exercises in the file aren’t in your library and were left out.': '{0} bài tập trong tệp không có trong thư viện của bạn và đã được bỏ qua.',
   'Use this weekly schedule': 'Sử dụng lịch tuần này',

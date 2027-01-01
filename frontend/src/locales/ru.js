@@ -1074,6 +1074,8 @@ export default {
   'Import “{0}”': 'Импортировать «{0}»',
   'Import this plan': 'Импортировать этот план',
   'These are added as new routines. Nothing you already have is touched.': 'Они добавляются как новые программы. То, что у вас уже есть, не трогается.',
+  "The routines you already have from this plan are replaced by this version, with any changes you made to them. Logged workouts stay.": "Программы из этого плана, которые у вас уже есть, заменяются этой версией вместе с вашими изменениями. Записанные тренировки остаются.",
+  "Plan updated": "План обновлён",
   '{0} exercise in the file isn’t in your library and was left out.': '{0} упражнение из файла отсутствует в вашей библиотеке и было пропущено.',
   '{0} exercises in the file aren’t in your library and were left out.': '{0} упражнений из файла отсутствуют в вашей библиотеке и были пропущены.',
   'Use this weekly schedule': 'Использовать это расписание недели',

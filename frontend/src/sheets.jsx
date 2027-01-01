@@ -77,7 +77,7 @@ import { parseImportFile, mergeImportedRoutines, freshRoutines } from './lib/imp
 import { importHevyData, parseHevyAccount, HevyApiError, HEVY_DEV_SETTINGS, mergeHevyRoutines, hevySummaryCounts } from './lib/import-hevy.js'
 import { aliasMatches, choiceOpts, combineNames, rememberPicks } from './lib/import-choices.js'
 import ImportChoices, { freshChoices, choicesChanged } from './components/ImportChoices.jsx'
-import { buildPlanBundle, buildProgrammeBundle, parsePlan, mergePlan } from './lib/plan-share.js'
+import { buildPlanBundle, buildProgrammeBundle, parsePlan, mergePlan, planUpdates } from './lib/plan-share.js'
 import PrintPlanSheet from './components/PrintPlanSheet.jsx'
 import { printWorkout } from './lib/report-print.js'
 import { estimate1RM, best1RM, is1RMRecord, REP_CAP, formulaOf, FORMULA_NAMES } from './lib/onerm.ts'
@@ -3042,7 +3042,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
           <h3 className={exerciseNameClass(ex)}>{exerciseNameFor(ex)}</h3>
           <FavButton id={ex.id} />
         </div>}
-    <Media ex={ex} notes={c.notes} />
+    <Media ex={ex} notes={[c.note, c.notes].filter(Boolean).join('\n')} />
     {/* The same tags the exercise detail sheet shows, secondaries included: choosing what goes
         into a plan is exactly when "what else does this hit" matters, and until now that was
         only visible from the Exercises tab, after the fact. Custom exercises and the newer
@@ -3640,10 +3640,13 @@ export const planImportSheet = bundle => ui().openSheet(close => <PlanImport bun
 function PlanImport({ bundle, close }) {
   // A plan written for the calendar is its dates: on unless you switch it off.
   const [schedule, setSchedule] = useState(Object.keys(bundle.dates || {}).length > 0)
+  // A newer version of a plan you have updates it instead of standing beside it.
+  const st = useStore(s => s.S)
+  const updates = Object.keys(planUpdates(st, bundle)).length > 0
   const apply = () => {
-    update(s => mergePlan(s, bundle, { schedule, rename: true }))
+    update(s => mergePlan(s, bundle, { schedule, rename: true, update: updates }))
     close()
-    toast(tn('Added {0} routine to your plan', 'Added {0} routines to your plan', bundle.routineCount))
+    toast(updates ? t('Plan updated') : tn('Added {0} routine to your plan', 'Added {0} routines to your plan', bundle.routineCount))
     nav('/plan')
   }
   return <>
@@ -3657,7 +3660,9 @@ function PlanImport({ bundle, close }) {
         : ''}
       {bundle.programmes?.length > 0 ? ' · ' + tn('{0} programme', '{0} programmes', bundle.programmes.length) : ''}
     </div>
-    <div className="dim small" style={{ marginBottom: 14, lineHeight: 1.4 }}>{t('These are added as new routines. Nothing you already have is touched.')}</div>
+    <div className="dim small" style={{ marginBottom: 14, lineHeight: 1.4 }}>{updates
+      ? t('The routines you already have from this plan are replaced by this version, with any changes you made to them. Logged workouts stay.')
+      : t('These are added as new routines. Nothing you already have is touched.')}</div>
     {/* A routine from the library that someone in the community wrote (components/LibraryLink.jsx). */}
     {bundle.community && <div className="dim small plan-import-community" style={{ marginBottom: 14, lineHeight: 1.4 }}>{t('Made by someone in the community, not by a coach. Train within your limits.')}</div>}
     {bundle.dropped > 0 && <div className="small" style={{ color: 'var(--gold-ink)', marginBottom: 14, lineHeight: 1.4 }}>
@@ -3669,7 +3674,7 @@ function PlanImport({ bundle, close }) {
       <div><div className="tt" style={{ fontSize: 'var(--fs-subhead)' }}>{t('Use this weekly schedule')}</div><div className="small dim">{t('Replaces your current Mon–Sun assignments.')}</div></div>
       <Switch checked={schedule} onChange={setSchedule} />
     </div>}
-    <Button variant="primary" onClick={apply}>{t('Add to my plan')}</Button>
+    <Button variant="primary" onClick={apply}>{updates ? t('Update') : t('Add to my plan')}</Button>
     <div style={{ height: 8 }} />
     <Button variant="ghost" className="dim" onClick={close}>{t('Cancel')}</Button>
   </>

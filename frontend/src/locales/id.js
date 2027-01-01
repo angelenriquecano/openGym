@@ -1172,6 +1172,8 @@ export default {
   "scheduled on {0} days": "dijadwalkan pada {0} hari",
   "scheduled on {0} day": "dijadwalkan pada {0} hari",
   "These are added as new routines. Nothing you already have is touched.": "Ini ditambahkan sebagai rutinitas baru. Rutinitasmu yang sudah ada tidak terpengaruh.",
+  "The routines you already have from this plan are replaced by this version, with any changes you made to them. Logged workouts stay.": "Rutinitas dari rencana ini yang sudah kamu punya diganti dengan versi ini, termasuk perubahan yang kamu buat. Latihan yang tercatat tetap ada.",
+  "Plan updated": "Rencana diperbarui",
   "{0} exercise in the file isn’t in your library and was left out.": "{0} latihan di berkas tidak ada di katalog dan dilewati.",
   "{0} exercises in the file aren’t in your library and were left out.": "{0} latihan di berkas tidak ada di katalog dan dilewati.",
   "Use this weekly schedule": "Gunakan jadwal mingguan ini",

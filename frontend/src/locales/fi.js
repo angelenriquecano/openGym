@@ -1160,6 +1160,8 @@ export default {
   "scheduled on {0} days": "aikataulutettu {0} päivälle",
   "scheduled on {0} day": "aikataulutettu {0} päivälle",
   "These are added as new routines. Nothing you already have is touched.": "Nämä lisätään uusina ohjelmina. Nykyisiin tietoihisi ei kosketa.",
+  "The routines you already have from this plan are replaced by this version, with any changes you made to them. Logged workouts stay.": "Tämän suunnitelman ohjelmat, jotka sinulla jo on, korvataan tällä versiolla, myös niihin tekemäsi muutokset. Kirjatut treenit säilyvät.",
+  "Plan updated": "Suunnitelma päivitetty",
   "{0} exercise in the file isn’t in your library and was left out.": "Tiedostossa on {0} liike, jota ei ole kirjastossasi, joten se jätettiin pois.",
   "{0} exercises in the file aren’t in your library and were left out.": "Tiedostossa on {0} liikettä, joita ei ole kirjastossasi, joten ne jätettiin pois.",
   "Use this weekly schedule": "Käytä tätä viikkoaikataulua",

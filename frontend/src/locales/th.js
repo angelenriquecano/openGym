@@ -1065,6 +1065,8 @@ export default {
   'scheduled on {0} days': 'วางแผนไว้ {0} วัน',
   'scheduled on {0} day': 'วางแผนไว้ {0} วัน',
   'These are added as new routines. Nothing you already have is touched.': 'จะเพิ่มเป็นรูทีนใหม่ ของเดิมที่มีอยู่จะไม่ถูกแตะต้อง',
+  "The routines you already have from this plan are replaced by this version, with any changes you made to them. Logged workouts stay.": "รูทีนจากแผนนี้ที่คุณมีอยู่แล้วจะถูกแทนที่ด้วยเวอร์ชันนี้ รวมถึงสิ่งที่คุณแก้ไขไว้ การออกกำลังกายที่บันทึกไว้ยังอยู่",
+  "Plan updated": "อัปเดตแผนแล้ว",
   '{0} exercise in the file isn’t in your library and was left out.': 'มี {0} ท่าในไฟล์ที่ไม่มีในคลังของคุณ จึงถูกข้ามไป',
   '{0} exercises in the file aren’t in your library and were left out.': 'มี {0} ท่าในไฟล์ที่ไม่มีในคลังของคุณ จึงถูกข้ามไป',
   'Use this weekly schedule': 'ใช้ตารางรายสัปดาห์นี้',

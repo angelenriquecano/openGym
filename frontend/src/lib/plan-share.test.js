@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildPlanBundle, mergePlan, parsePlan } from './plan-share.js'
+import { buildPlanBundle, mergePlan, parsePlan, planUpdates } from './plan-share.js'
 
 // There was no test file for plan sharing at all, which is how a whole prescription field
 // went missing without anyone noticing.
@@ -634,5 +634,32 @@ describe('a plan written for the calendar (dates)', () => {
     const s = state({ dayPlan: { '2027-01-02': 'mine', '2027-01-06': 'old', '2027-03-01': 'old' } })
     const { ids } = mergePlan(s, parsePlan(file), { schedule: true })
     expect(s.dayPlan).toEqual({ '2027-01-02': 'mine', '2027-01-04': ids[0], '2027-01-11': ids[1] })
+  })
+})
+
+describe('a newer version of a dated plan', () => {
+  const plan = (weight, note, extra = {}) => parsePlan({ opengym_plan: 1, dates: { '2027-01-04': 'a', '2027-01-06': 'b' },
+    routines: [{ id: 'a', name: 'S1A', folder: 'Plan', note, ex: [{ id: '0025', sets: 3, reps: 8, weight }] }, { id: 'b', name: 'S1B', folder: 'Plan', ex: [{ id: '0032', sets: 2, reps: 5 }] }], ...extra })
+  const have = () => { const s = { unit: 'kg', routines: [{ id: 'own', name: 'S1A', ex: [] }], week: {}, dayPlan: {}, customEx: [] }; mergePlan(s, plan(60, 'old'), { schedule: true, rename: true }); return s }
+
+  it('takes the place of the one that is here, under the same ids and days', () => {
+    const s = have(), before = s.routines.map(r => r.id), days = structuredClone(s.dayPlan)
+    mergePlan(s, plan(65, 'new'), { schedule: true, rename: true, update: true })
+    expect(s.routines.map(r => r.id)).toEqual(before)
+    expect(s.dayPlan).toEqual(days)
+    const i = s.routines.findIndex(r => r.folder === 'Plan' && r.ex[0]?.id === '0025')
+    expect(s.routines[i]).toMatchObject({ note: 'new', ex: [{ weight: 65 }] })
+    expect(s.routines[0]).toEqual({ id: 'own', name: 'S1A', ex: [] })
+  })
+  it('is only found by name and folder, and only for a plan with dates', () => {
+    const s = have()
+    expect(Object.keys(planUpdates(s, plan(65, '')))).toContain('b')
+    expect(planUpdates(s, plan(65, '', { dates: {} }))).toEqual({})
+    expect(planUpdates({ routines: [{ id: 'x', name: 'S1B', folder: 'Other' }] }, plan(65, ''))).toEqual({})
+  })
+  it('without update it is added beside it, as before', () => {
+    const s = have(), n = s.routines.length
+    mergePlan(s, plan(65, 'new'), { schedule: true, rename: true })
+    expect(s.routines).toHaveLength(n + 2)
   })
 })

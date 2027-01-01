@@ -1088,6 +1088,8 @@ export default {
   'scheduled on {0} days': '{0}일에 예약됨',
   'scheduled on {0} day': '{0}일에 예약됨',
   'These are added as new routines. Nothing you already have is touched.': '새 루틴으로 추가돼요. 기존 항목은 하나도 건드리지 않아요.',
+  "The routines you already have from this plan are replaced by this version, with any changes you made to them. Logged workouts stay.": "이 플랜에서 이미 가지고 있는 루틴은 직접 바꾼 내용까지 이 버전으로 교체돼요. 기록한 운동은 그대로 남아요.",
+  "Plan updated": "플랜을 업데이트했어요",
   '{0} exercise in the file isn’t in your library and was left out.': '파일의 운동 {0}개가 라이브러리에 없어 제외했습니다.',
   '{0} exercises in the file aren’t in your library and were left out.': '파일의 운동 {0}개가 라이브러리에 없어 제외했습니다.',
   'Use this weekly schedule': '이 주간 일정 사용',

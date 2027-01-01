@@ -1088,6 +1088,8 @@ export default {
   'scheduled on {0} days': '已安排在 {0} 天',
   'scheduled on {0} day': '已安排在 {0} 天',
   'These are added as new routines. Nothing you already have is touched.': '它们会作为新的训练日添加。你已有的内容一点都不会动。',
+  "The routines you already have from this plan are replaced by this version, with any changes you made to them. Logged workouts stay.": "你已有的这份计划的训练日会替换为此版本，包括你做过的修改。已记录的训练会保留。",
+  "Plan updated": "计划已更新",
   '{0} exercise in the file isn’t in your library and was left out.': '文件中有 {0} 个动作不在你的动作库中，已略过。',
   '{0} exercises in the file aren’t in your library and were left out.': '文件中有 {0} 个动作不在你的动作库中，已略过。',
   'Use this weekly schedule': '使用此每周日程',

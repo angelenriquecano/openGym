@@ -1092,6 +1092,8 @@ export default {
   'scheduled on {0} days': 'programmato su {0} giorni',
   'scheduled on {0} day': 'programmato su {0} giorno',
   'These are added as new routines. Nothing you already have is touched.': 'Vengono aggiunte come nuove routine. Nulla di ciò che hai già viene toccato.',
+  "The routines you already have from this plan are replaced by this version, with any changes you made to them. Logged workouts stay.": "Le routine che hai già di questo piano vengono sostituite da questa versione, comprese le tue modifiche. Gli allenamenti registrati restano.",
+  "Plan updated": "Piano aggiornato",
   '{0} exercise in the file isn’t in your library and was left out.': '{0} esercizio del file non è nella tua libreria ed è stato escluso.',
   '{0} exercises in the file aren’t in your library and were left out.': '{0} esercizi del file non sono nella tua libreria e sono stati esclusi.',
   'Use this weekly schedule': 'Usa questo programma settimanale',

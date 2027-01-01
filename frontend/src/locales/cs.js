@@ -1132,6 +1132,8 @@ export default {
   'scheduled on {0} days': { one: '{0} den v týdnu', few: '{0} dny v týdnu', other: '{0} dní v týdnu' },
   'scheduled on {0} day': '{0} den v týdnu',
   'These are added as new routines. Nothing you already have is touched.': 'Přidají se jako nové sestavy. Na nic, co už máš, se nesáhne.',
+  "The routines you already have from this plan are replaced by this version, with any changes you made to them. Logged workouts stay.": "Sestavy, které už z tohoto plánu máš, nahradí tato verze, i s tvými úpravami. Zapsané tréninky zůstanou.",
+  "Plan updated": "Plán aktualizován",
   '{0} exercise in the file isn’t in your library and was left out.': '{0} cvik ze souboru není v tvé knihovně, a proto byl vynechán.',
   '{0} exercises in the file aren’t in your library and were left out.': 'Cviky ze souboru, které nejsou v tvé knihovně, byly vynechány: {0}.',
   'Use this weekly schedule': 'Použít tento týdenní rozvrh',

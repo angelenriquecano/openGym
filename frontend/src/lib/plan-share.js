@@ -487,6 +487,27 @@ export function importedRoutineName(name, suffix = '', taken = []) {
 }
 
 /**
+ * The routines of a dated plan that are here already: file routine id → yours, by the same name in
+ * the same folder. Only for a plan with dates: its routines are its days ("S1A"), while two people's
+ * "Push" in a "Gym" folder are two routines.
+ */
+export function planUpdates(s, bundle) {
+  const out = {}
+  if (!Object.keys(bundle?.dates || {}).length) return out
+  const used = new Set()
+  const names = new Set((bundle.routines || []).map(r => r.name))
+  // "S1A 2": the number importedRoutineName gave it, when the plan has no "S1A 2" of its own.
+  const numbered = (name, base) => name?.startsWith(base + ' ') && /^\d+$/.test(name.slice(base.length + 1)) && !names.has(name)
+  for (const r of bundle.routines || []) {
+    const folder = typeof r.folder === 'string' ? cleanFolder(r.folder) : ''
+    const there = folder && r.name ? (s.routines || []).filter(x => x.folder === folder && !used.has(x.id)) : []
+    const mine = there.find(x => x.name === r.name) || there.find(x => numbered(x.name, r.name))
+    if (mine) { used.add(mine.id); out[r.id] = mine.id }
+  }
+  return out
+}
+
+/**
  * Merge a parsed bundle into a draft state `s` (call inside store.update).
  *  - customs: match name + body part, preferring exact equipment; unknown equipment can match
  *  - routines: always added as NEW routines (fresh ids) — never overwrites yours; with `rename`
@@ -495,8 +516,11 @@ export function importedRoutineName(name, suffix = '', taken = []) {
  *    leaves empty become rest days — a half-overwritten week would silently mix two plans).
  *    A plan with `dates` also replaces the days you planned by hand from its first date on, so
  *    importing a newer version of it never leaves the old sessions between the new ones
+ *  - update: a newer version of a plan written for the calendar takes the place of the one you have
+ *    (planUpdates): those routines keep their id, so the days and the logged workouts still point
+ *    at them, and take the new exercises and notes
  */
-export function mergePlan(s, bundle, { schedule, rename = false } = {}) {
+export function mergePlan(s, bundle, { schedule, rename = false, update = false } = {}) {
   const destination = planUnit(s.unit == null ? 'kg' : s.unit)
   if (!destination) unitError()
   const source = convertedBundle(bundle, destination)
@@ -518,7 +542,16 @@ export function mergePlan(s, bundle, { schedule, rename = false } = {}) {
     s.customEx.push({ ...clean, id: nid, ...(clean.secondaries ? { sm: clean.secondaries } : {}), custom: true })
   })
   const ridMap = {}
+  const known = update ? planUpdates(s, source) : {}
   source.routines.forEach(r => {
+    const mine = known[r.id] && s.routines.find(x => x.id === known[r.id])
+    if (mine) {
+      ridMap[r.id] = mine.id
+      mine.ex = (r.ex || []).map(e => ({ ...e, id: exIdMap[e.id] || canonicalExId(e.id) }))
+      if (routineNoteOf(r)) mine.note = routineNoteOf(r)
+      else delete mine.note
+      return
+    }
     const nid = uid()
     ridMap[r.id] = nid
     s.routines.push({
