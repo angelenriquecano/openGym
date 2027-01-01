@@ -125,7 +125,7 @@ function planOf (S, weekFrom, today) {
     try { routines = effectiveRoutines(S, iso).filter(r => (r.ex || []).length) } catch { routines = [] }
     if (iso < today && trained.length) { out.push({ iso, wd, name: trainedName || t('Workout'), done: true }); continue }
     if (!routines.length) {
-      out.push(trained.length ? { iso, wd, name: trainedName || t('Workout'), done: true } : { iso, wd, name: null })
+      out.push(trained.length ? { iso, wd, name: trainedName || t('Workout'), done: true } : { iso, wd, name: null, ...(S.dayPlan?.[iso] === 'rest' ? { free: true } : {}) })
       continue
     }
     const day = { iso, wd, name: deriveSessionName(routines.map(r => r.name || '')) || t('Workout'), done: loggedOn(S, iso, routines) }
@@ -335,6 +335,8 @@ export function buildWidgetSnapshot (S, { today = todayISO() } = {}) {
     labels: {
       today: t('Today'),
       restDay: t('Rest day'),
+      // Android's plan widget: a day you freed by hand, next to the plan's own rest days
+      freeDay: t('Free day'),
       upNext: t('Up next'),
       thisWeek: t('This week'),
       weekStreak: t('Week streak'),

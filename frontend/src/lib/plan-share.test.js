@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { buildPlanBundle, mergePlan, parsePlan, planUpdates } from './plan-share.js'
+import { buildPlanBundle, mergePlan, parsePlan, planUpdates, activateDatedPlan, datedPlanState, pickPlanWeek, planWeeks } from './plan-share.js'
+import { baseWeightFor, loadKindFor } from './plates.ts'
 
 // There was no test file for plan sharing at all, which is how a whole prescription field
 // went missing without anyone noticing.
@@ -661,5 +662,92 @@ describe('a newer version of a dated plan', () => {
     const s = have(), n = s.routines.length
     mergePlan(s, plan(65, 'new'), { schedule: true, rename: true })
     expect(s.routines).toHaveLength(n + 2)
+  })
+})
+
+describe('two dated plans, one on the calendar', () => {
+  const plan = (folder, dates) => parsePlan({ opengym_plan: 1, name: folder, dates, routines: [{ id: 'a', name: 'S1A', folder, ex: [{ id: '0025', sets: 3, reps: 8 }] }, { id: 'b', name: 'S1B', folder, ex: [{ id: '0032', sets: 2, reps: 5 }] }] })
+  const home = plan('Home', { '2027-01-04': 'a', '2027-01-08': 'b' }), both = plan('Both', { '2027-01-04': 'b', '2027-01-06': 'a', '2027-01-09': 'b' })
+  const today = '2027-01-06'
+  const setup = () => {
+    const s = { unit: 'kg', routines: [], week: {}, dayPlan: {}, customEx: [] }
+    mergePlan(s, home, { schedule: true, rename: true })
+    mergePlan(s, both, { schedule: true, rename: true, update: true, from: today })
+    return s
+  }
+  const nameOn = (s, iso) => { const r = s.routines.find(x => x.id === s.dayPlan[iso]); return r ? r.folder + ' ' + r.name.slice(0, 3) : null }
+
+  it('the one imported last runs from today, and days gone by stay as they were', () => {
+    const s = setup()
+    expect([datedPlanState(s, home, today), datedPlanState(s, both, today)]).toEqual(['added', 'active'])
+    expect(['2027-01-04', '2027-01-06', '2027-01-08', '2027-01-09'].map(d => nameOn(s, d))).toEqual(['Home S1A', 'Both S1A', null, 'Both S1B'])
+  })
+  it('changing plan moves the days ahead and leaves every routine as it is', () => {
+    const s = setup(), mine = s.routines.find(r => r.folder === 'Home' && r.ex[0].id === '0032')
+    mine.ex[0].weight = 42
+    const before = structuredClone(s.routines)
+    activateDatedPlan(s, home, today)
+    expect(s.routines).toEqual(before)
+    expect([datedPlanState(s, home, today), datedPlanState(s, both, today)]).toEqual(['active', 'added'])
+    expect(['2027-01-04', '2027-01-06', '2027-01-08', '2027-01-09'].map(d => nameOn(s, d))).toEqual(['Home S1A', null, 'Home S1B', null])
+  })
+  it('a plan that opens with a day off clears that day too', () => {
+    const s = setup(), late = parsePlan({ opengym_plan: 1, name: 'Late', start: '2027-01-07', dates: { '2027-01-10': 'a' }, routines: [{ id: 'a', name: 'L', folder: 'Late', ex: [{ id: '0025', sets: 1, reps: 1 }] }] })
+    mergePlan(s, late, { schedule: true, from: today })
+    expect(['2027-01-06', '2027-01-09'].map(d => nameOn(s, d))).toEqual(['Both S1A', null])
+  })
+  it('a plan that is not here is missing', () => {
+    expect(datedPlanState({ routines: [], dayPlan: {} }, home, today)).toBe('missing')
+  })
+})
+
+describe('a week of a dated plan with a day freed up', () => {
+  const ex = [{ id: '0025', sets: 3, reps: 8 }]
+  const bundle = () => parsePlan({ opengym_plan: 1, dates: { '2027-01-06': 'g1', '2027-01-09': 'g2', '2027-01-10': 'g3' },
+    routines: ['g1', 'g2', 'g3', 'gc'].map(id => ({ id, name: id, folder: 'Plan', ex })),
+    variants: [
+      { week: '2027-01-04', name: 'Saturday free', days: { '2027-01-09': 'rest', '2027-01-10': 'gc' } },
+      { week: '2027-01-04', name: 'Weekend free', note: 'deload', days: { '2027-01-08': 'gc', '2027-01-09': 'rest', '2027-01-10': 'rest' } },
+      { week: '2027-01-04', name: 'Broken', days: { '2027-01-09': 'nope' } }, null,
+    ] })
+  const setup = () => { const s = { unit: 'kg', routines: [], week: {}, dayPlan: {}, customEx: [] }; mergePlan(s, bundle(), { schedule: true }); return s }
+  const days = s => ['06', '08', '09', '10'].map(d => { const id = s.dayPlan['2027-01-' + d]; return id === 'rest' ? 'rest' : s.routines.find(r => r.id === id)?.name || null })
+
+  it('takes the option, says so, and goes back to the plan', () => {
+    const s = setup(), b = bundle(), today = '2027-01-05'
+    const [w] = planWeeks(s, b, today)
+    expect(w.options.map(o => o.name)).toEqual(['Saturday free', 'Weekend free'])
+    expect(w.picked).toBeNull()
+    pickPlanWeek(s, b, w.week, w.options[1], today)
+    expect(days(s)).toEqual(['g1', 'gc', 'rest', 'rest'])
+    expect(planWeeks(s, b, today)[0].picked.name).toBe('Weekend free')
+    // from one option straight to the other: the Friday session does not stay behind
+    pickPlanWeek(s, b, w.week, w.options[0], today)
+    expect(days(s)).toEqual(['g1', null, 'rest', 'gc'])
+    pickPlanWeek(s, b, w.week, null, today)
+    expect(days(s)).toEqual(['g1', null, 'g2', 'g3'])
+  })
+  it('never touches a day gone by or already trained, and stops offering what is over', () => {
+    const s = setup(), b = bundle(), locked = new Set(['2027-01-09'])
+    const [w] = planWeeks(s, b, '2027-01-09', locked)
+    expect(w.options.map(o => o.name)).toEqual(['Weekend free'])
+    pickPlanWeek(s, b, w.week, w.options[0], '2027-01-09', locked)
+    expect(days(s)).toEqual(['g1', null, 'g2', 'rest'])
+    expect(planWeeks(s, b, '2027-01-11')).toEqual([])
+  })
+})
+
+describe('a plan whose weights are the plates alone', () => {
+  const bundle = () => parsePlan({ opengym_plan: 1, platesOnly: ['0032', '0739', '0025', 'nope', 5], routines: [{ id: 'a', name: 'Legs', ex: [{ id: '0032', sets: 2, reps: 10, weight: 22.5 }, { id: '0739', sets: 2, reps: 10, weight: 90 }] }] })
+  it('loads both as pairs with no bar under them, so a row says what goes on each side', () => {
+    const s = { unit: 'kg', routines: [], week: {}, customEx: [] }, b = bundle()
+    expect(b.platesOnly).toEqual(['0032', '0739'])
+    mergePlan(s, b)
+    expect(['0032', '0739'].map(id => [loadKindFor(s, id), baseWeightFor(s, id)])).toEqual([['pairs', 0], ['pairs', 0]])
+  })
+  it('keeps your own choice for an exercise', () => {
+    const s = { unit: 'kg', routines: [], week: {}, customEx: [], barWeights: { '0032': 15 }, loadKind: { '0739': { kind: 'none' } } }
+    mergePlan(s, bundle())
+    expect([s.barWeights['0032'], loadKindFor(s, '0739')]).toEqual([15, 'none'])
   })
 })

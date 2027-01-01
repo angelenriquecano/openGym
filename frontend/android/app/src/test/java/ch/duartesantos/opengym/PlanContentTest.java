@@ -67,6 +67,17 @@ public class PlanContentTest {
     }
 
     @Test
+    public void aFreedDayIsNotJustARestDay() throws Exception {
+        JSONObject s = snap();
+        s.getJSONObject("labels").put("freeDay", "Libre");
+        s.getJSONArray("plan").getJSONObject(2).put("name", JSONObject.NULL).put("free", true);
+        PlanContent c = PlanContent.of(s, TODAY, "");
+        assertEquals("Hoy \u00b7 Libre", c.title);
+        assertEquals("Libre", c.days.get(2).name);
+        assertEquals("Descanso", c.days.get(1).name);
+    }
+
+    @Test
     public void doneTodayAndRunning() throws Exception {
         JSONObject s = snap();
         s.getJSONArray("plan").getJSONObject(2).put("done", true);

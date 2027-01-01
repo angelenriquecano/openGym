@@ -65,13 +65,13 @@ final class PlanContent {
             return c;
         }
         JSONObject labels = snap.optJSONObject("labels");
-        String restDay = label(labels, "restDay", "Rest day"), doneWord = label(labels, "done", "Done");
+        String restDay = label(labels, "restDay", "Rest day"), freeDay = label(labels, "freeDay", "Free day"), doneWord = label(labels, "done", "Done");
         // `done` and a running workout are only right on the day the snapshot was written.
         boolean fresh = today.equals(snap.optString("today", ""));
         JSONObject day = plan.optJSONObject(at);
         String name = str(day, "name");
         boolean done = fresh && day.optBoolean("done", false);
-        c.title = label(labels, "today", "Today") + " \u00b7 " + (name.isEmpty() ? restDay : name);
+        c.title = label(labels, "today", "Today") + " \u00b7 " + (!name.isEmpty() ? name : day.optBoolean("free", false) ? freeDay : restDay);
         c.moreText = label(labels, "andMore", "and {0} more");
         if (fresh && snap.optJSONObject("active") != null) {
             c.side = label(labels, "running", "Workout running");
@@ -105,7 +105,7 @@ final class PlanContent {
             boolean isDone = d != null && d.optBoolean("done", false);
             if (!n.isEmpty()) planned++;
             if (isDone) trained++;
-            c.days.add(new Day(str(d, "wd"), n.isEmpty() ? restDay : n, isDone ? "\u2713" : str(d, "time"), i == at, isDone, n.isEmpty()));
+            c.days.add(new Day(str(d, "wd"), !n.isEmpty() ? n : d != null && d.optBoolean("free", false) ? freeDay : restDay, isDone ? "\u2713" : str(d, "time"), i == at, isDone, n.isEmpty()));
         }
         c.weekTitle = label(labels, "thisWeek", "This week");
         JSONObject wk = snap.optJSONObject("week");

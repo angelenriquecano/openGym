@@ -1,19 +1,23 @@
-// A plan built into the phone app (included-plan.json beside index.html), for someone who builds
-// the app for one person: no file to find in Android's picker. It is a plan file like any other
-// (lib/plan-share.js parsePlan) and goes through the same import sheet. The file is never in the
-// repository; an app built without one has nothing here.
+// The plans built into the phone app (included-plan.json beside index.html), for someone who builds
+// the app for one person: no file to find in Android's picker. Each is a plan file like any other
+// (lib/plan-share.js parsePlan) and goes through the same import sheet. The file holds one plan, or
+// several as { "opengym_plans": [...] } with the one to offer first. It is never in the repository;
+// an app built without one has nothing here.
 export const INCLUDED_PLAN_URL = 'included-plan.json'
 const SEEN_KEY = 'og_included_plan'
 
-/** The built-in plan's text, or null. A phone's local server answers a missing file with the page. */
-export async function readIncludedPlan(mobile: boolean, fetchImpl: typeof fetch = fetch): Promise<string | null> {
-  if (!mobile) return null
+/** The built-in plans' texts, [] for none. A phone's local server answers a missing file with the page. */
+export async function readIncludedPlans(mobile: boolean, fetchImpl: typeof fetch = fetch): Promise<string[]> {
+  if (!mobile) return []
   try {
     const res = await fetchImpl(INCLUDED_PLAN_URL)
-    if (!res.ok) return null
+    if (!res.ok) return []
     const text = await res.text()
-    return JSON.parse(text)?.opengym_plan ? text : null
-  } catch { return null }
+    const data = JSON.parse(text)
+    if (data?.opengym_plan) return [text]
+    if (!Array.isArray(data?.opengym_plans)) return []
+    return data.opengym_plans.filter((p: { opengym_plan?: unknown } | null) => p?.opengym_plan).map((p: unknown) => JSON.stringify(p))
+  } catch { return [] }
 }
 
 // Enough to tell one version of the plan from the next.

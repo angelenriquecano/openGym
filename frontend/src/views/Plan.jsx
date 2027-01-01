@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
@@ -6,7 +6,7 @@ import { DAYN, DAYS, weekOrder, weekStartOf, uid, exCount, routineCount, todayIS
 import { t } from '../lib/i18n.js'
 import { nameIn, said } from '../lib/a11y-name.js'
 import {
-  dayAssignSheet, starterPlanSheet, confirmSheet, menuSheet,
+  dayAssignSheet, dayOverrideSheet, starterPlanSheet, confirmSheet, menuSheet,
   planHasRoutines, exportPlanFile, printWholePlan, importPlanFile,
 } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
@@ -21,11 +21,13 @@ import { tappable } from '../lib/use-sheet-keyboard.js'
 import { useListReorder, moved } from '../lib/use-list-reorder.js'
 import { glyphOf, DEFAULT_GLYPH } from '../lib/glyphs.js'
 import { DEMO } from '../lib/demo.js'
-import { offerIncludedPlan, readIncludedPlan } from '../lib/included-plan.ts'
+import { activateDatedPlan, datedPlanState, parsePlan, pickPlanWeek, planWeeks } from '../lib/plan-share.js'
+import { addDays } from '../lib/recap-period.ts'
+import { offerIncludedPlan, readIncludedPlans } from '../lib/included-plan.ts'
 import { MOBILE } from '../lib/mobile.js'
 import { coachAvailable } from '../lib/coach.js'
 import { queueOf, queueView, loopIds } from '../lib/queue.ts'
-import { dayPick, setDayPick } from '../lib/day-pick.ts'
+import { dayPick, dayPicks, setDayPick } from '../lib/day-pick.ts'
 import { deriveSessionName } from '../lib/session-merge.js'
 import { programmeChip } from '../lib/programmes.js'
 import { markUndone, undoMarks } from '../lib/sync-merge.ts'
@@ -156,13 +158,13 @@ export default function Plan() {
   const fileRef = useRef(null)
   const [view, setViewState] = useState(readView)
   // A plan built into this app (lib/included-plan.ts): offered once on its own, then from the menu.
-  const [included, setIncluded] = useState(null)
+  const [included, setIncluded] = useState([])
   useEffect(() => {
     let gone = false
-    readIncludedPlan(MOBILE).then(text => {
-      if (gone || !text) return
-      setIncluded(text)
-      if (offerIncludedPlan(text)) openIncludedPlan(text)
+    readIncludedPlans(MOBILE).then(texts => {
+      if (gone || !texts.length) return
+      setIncluded(texts)
+      if (offerIncludedPlan(texts[0])) openIncludedPlan(texts[0])
     })
     return () => { gone = true }
   }, [])
@@ -187,7 +189,7 @@ export default function Plan() {
       items: [
         { icon: 'share', label: t('Export plan file'), sub: t('A small file a friend can import into their own openGym. Routines only, none of your workouts or weigh-ins.'), disabled: !has, onClick: exportPlanFile },
         { icon: 'note', label: t('Print / Save as PDF'), disabled: !has, onClick: printWholePlan },
-        ...(included ? [{ icon: 'calendar', label: t('Import “{0}”', includedName(included)), onClick: () => openIncludedPlan(included) }] : []),
+        ...included.map(text => ({ icon: 'calendar', label: t('Import “{0}”', includedName(text)), onClick: () => openIncludedPlan(text) })),
         { icon: 'download', label: t('Import a plan file'), onClick: () => fileRef.current?.click() },
         { icon: 'qr', label: t('Scan a QR code'), sub: t('A routine from a friend’s phone, the website or the poster by the squat rack.'), onClick: () => import('../components/ScanCode.jsx').then(m => m.scanQrCode()) },
         { icon: 'clipboard', label: t('Load starter plan'), onClick: starterPlanSheet },
@@ -221,8 +223,67 @@ export default function Plan() {
     </button>}
     {view === 'routines'
       ? <Routines S={S} update={update} nav={nav} />
-      : <Schedule S={S} update={update} nav={nav} mode={mode} />}
+      : <>
+        {included.length > 1 && <PlanChoice S={S} update={update} texts={included} />}
+        <Schedule S={S} update={update} nav={nav} mode={mode} dated={included.length > 1} />
+      </>}
   </div>
+}
+
+/* ================================ Built-in plans ================================ */
+
+// Several plans built into the app: which one fills the calendar, a tap to change it, and its
+// sessions of the next ten days (the weekdays below only know a week that repeats).
+function PlanChoice({ S, update, texts }) {
+  const today = todayISO()
+  const plans = useMemo(() => texts.flatMap(text => {
+    try { const bundle = parsePlan(text, useStore.getState().S.unit || 'kg'); return [{ text, bundle, name: bundle.name || t('Plan') }] } catch { return [] }
+  }), [texts])
+  const stateOf = p => datedPlanState(S, p.bundle, today)
+  const active = plans.find(p => stateOf(p) === 'active')
+  const choose = p => {
+    if (p === active) return
+    if (stateOf(p) === 'missing') { openIncludedPlan(p.text); return }
+    // A day already trained keeps what it was.
+    const from = (S.workouts || []).some(w => w.d === today) ? addDays(today, 1) : today
+    update(s => activateDatedPlan(s, p.bundle, from))
+    useUI.getState().toast(t('Plan updated'))
+  }
+  const open = () => menuSheet({
+    title: t('Active plan'),
+    subtitle: t('One plan at a time fills your calendar. The routines of the others stay, and so do your logged workouts.'),
+    items: plans.map(p => ({ icon: 'calendar', label: p.name, sub: stateOf(p) === 'missing' ? t('Add to my plan') : undefined, on: p === active, onClick: () => choose(p) })),
+  })
+  const until = addDays(today, 10)
+  const picks = new Map(dayPicks(S))
+  const ahead = Object.keys(S.dayPlan || {}).filter(iso => iso >= today && iso < until).sort()
+  // Weeks of the plan with a day to free up (a trip, a ride): the plan says where its session goes.
+  const trained = new Set((S.workouts || []).map(w => w.d))
+  const weeks = active ? planWeeks(S, active.bundle, today, trained).slice(0, 4) : []
+  const freeUp = () => menuSheet({
+    title: t('Free up a day'),
+    subtitle: t('Only that week changes, and you can undo it here. One workout a week is enough to keep your streak.'),
+    sections: weeks.map(w => {
+      const pick = v => () => {
+        update(s => pickPlanWeek(s, active.bundle, w.week, v, today, trained))
+        useUI.getState().toast(t('Plan updated'))
+      }
+      return {
+        title: fmtDate(w.week) + ' - ' + fmtDate(addDays(w.week, 6)),
+        items: [{ icon: 'calendar', label: t('As planned'), on: !w.picked, onClick: pick(null) },
+          ...w.options.map(v => ({ icon: 'moon', label: v.name, sub: v.note, on: v === w.picked, onClick: pick(v) }))],
+      }
+    }),
+  })
+  return <Section className="plan-choice">
+    <Row icon="calendar" iconTint="var(--blue)" title={t('Active plan')} value={active?.name || t('None')} accessory="chevron" onClick={open} />
+    {weeks.length > 0 && <Row icon="moon" iconTint="var(--indigo, var(--blue))" title={t('Free up a day')} accessory="chevron" onClick={freeUp} />}
+    {ahead.map(iso => {
+      if (S.dayPlan[iso] === 'rest') return <Row key={iso} title={t('Free day')} subtitle={fmtDate(iso, true)} accessory="chevron" onClick={() => dayOverrideSheet(iso)} />
+      const rs = (picks.get(iso) || []).map(id => S.routines.find(r => r.id === id)).filter(Boolean)
+      return rs.length ? <Row key={iso} title={deriveSessionName(rs.map(r => r.name))} subtitle={fmtDate(iso, true)} accessory="chevron" onClick={() => dayOverrideSheet(iso)} /> : null
+    })}
+  </Section>
 }
 
 /* ================================ Schedule ================================ */
@@ -235,7 +296,9 @@ function newRoutine(update, nav) {
   nav('/plan/r/' + r.id)
 }
 
-function Schedule({ S, update, nav, mode }) {
+function Schedule({ S, update, nav, mode, dated }) {
+  // A built-in plan runs on its dates (PlanChoice above): seven weekdays saying "Rest day" under it would be wrong.
+  const datesOnly = dated && !Object.values(S.week || {}).some(v => [].concat(v || []).length) && dayPicks(S).some(([iso]) => iso >= todayISO())
   const [editLoop, setEditLoop] = useState(false)
   /* The rotation editor. What it shows is the live pass when there is one, otherwise the saved
      sequence — S.rotation is only a definition, so the pass is the truth whenever it exists.
@@ -373,7 +436,7 @@ function Schedule({ S, update, nav, mode }) {
       </div>
     </div>}
 
-    {mode === 'week' ? <>
+    {datesOnly && mode === 'week' ? null : mode === 'week' ? <>
       <h4 className="sec">{t('This week')}</h4>
       <div className="list plan-week" data-tour="plan-week">{weekOrder(ws).map(d => dayRow(d))}</div>
       <p className="sect-f">{t('Want two routines on one day? Tap the day and pick both.')}</p>

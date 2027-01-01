@@ -155,6 +155,13 @@ describe('buildWidgetSnapshot: the plan widget', () => {
     expect(plan[2].more).toBeUndefined()
   })
 
+  it('says which rest day was freed by hand', () => {
+    const { plan, labels } = buildWidgetSnapshot({ ...S(), dayPlan: { '2026-10-16': 'rest' } }, { today: TODAY })
+    expect(plan[4]).toMatchObject({ iso: '2026-10-16', name: null, free: true })
+    expect(plan[0].free).toBeUndefined()
+    expect(labels.freeDay).toBe('Free day')
+  })
+
   it('says what was trained on the days that are over, and how many exercises are left out', () => {
     const workouts = [{ id: 'w1', d: '2026-10-13', end: 1, name: 'Kettlebells', routineIds: [], entries: [] }]
     const long = { id: 'r3', name: 'Long', ex: Array.from({ length: 11 }, () => ({ id: '0025', sets: 3, reps: 8 })) }

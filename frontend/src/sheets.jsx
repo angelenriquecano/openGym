@@ -3644,7 +3644,7 @@ function PlanImport({ bundle, close }) {
   const st = useStore(s => s.S)
   const updates = Object.keys(planUpdates(st, bundle)).length > 0
   const apply = () => {
-    update(s => mergePlan(s, bundle, { schedule, rename: true, update: updates }))
+    update(s => mergePlan(s, bundle, { schedule, rename: true, update: updates, from: todayISO() }))
     close()
     toast(updates ? t('Plan updated') : tn('Added {0} routine to your plan', 'Added {0} routines to your plan', bundle.routineCount))
     nav('/plan')
