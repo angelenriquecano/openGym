@@ -23,9 +23,13 @@ import { isBackoff, backoffPctOf, backoffRepsOf } from './backoff.js'
 import { tmIn, tmParams } from './training-max.ts'
 import { failureSetsOf } from './failure-selection.ts'
 import { dbLoadOf } from './dumbbells.ts'
+import { usesBar } from './bar.ts'
+import { withLoadKind } from './plates.ts'
 import { MAX_TRIPLE_SETS, tmAtFor } from './progression.ts'
 import { sequenceOf, REST } from './rotation.js'
 import { loopIds } from './queue.ts'
+import { dayPicks, setDayPick } from './day-pick.ts'
+import { cleanFolder } from './routine-folders.js'
 import { uid, todayISO, DAYN, weekOrder, weekStartOf, exCount, routineCount } from './format.ts'
 import { t, exerciseNameFor, exerciseNameClass } from './i18n-core.ts'
 import { convertStep, convertWeight } from './units.js'
@@ -45,6 +49,35 @@ const PLAN_FMT = 1
 const PROGRAMME_FMT = 1
 const WEEK_DAYS = [1, 2, 3, 4, 5, 6, 0]   // every getDay() index; only the reader's own
                                           // screen puts them in an order (see weekOrder)
+// A plan written for the calendar (weeks that differ: 12 weeks, 3 sessions each) brings `dates`,
+// { "2027-01-04": routine id or ids }, beside or instead of `week`. At most two years of them.
+const MAX_PLAN_DATES = 731
+function cleanDates(v, known) {
+  const out = {}
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return out
+  for (const iso of Object.keys(v).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort().slice(0, MAX_PLAN_DATES)) {
+    const ids = [].concat(v[iso]).filter(id => typeof id === 'string' && known.has(id))
+    if (ids.length) out[iso] = ids
+  }
+  return out
+}
+// Other ways through one week of a dated plan ("Saturday free"): `days` says what each date it
+// touches becomes, a routine of the plan or 'rest'. `week` is that week's first date, for grouping.
+const MAX_PLAN_VARIANTS = 400
+function cleanVariants(v, known) {
+  if (!Array.isArray(v)) return []
+  return v.slice(0, MAX_PLAN_VARIANTS).flatMap(x => {
+    if (!x || typeof x !== 'object' || typeof x.name !== 'string' || !x.name.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(x.week)) return []
+    const days = {}
+    for (const [iso, id] of Object.entries(x.days && typeof x.days === 'object' ? x.days : {})) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(iso) && (id === 'rest' || known.has(id))) days[iso] = id
+    }
+    return Object.keys(days).length ? [{ week: x.week, name: x.name.trim().slice(0, 60), ...(typeof x.note === 'string' && x.note.trim() ? { note: x.note.trim().slice(0, 120) } : {}), days }] : []
+  })
+}
+// Exercises whose weights in this plan are the plates alone, half on each side: a leg press, or a
+// barbell noted without its bar. Applied unless the profile already says how it loads the exercise.
+const cleanPlatesOnly = (v, known) => Array.isArray(v) ? [...new Set(v.filter(id => typeof id === 'string' && known.has(id) && EXIDX[id]))] : []
 const PLAN_UNITS = new Set(['kg', 'lb'])
 
 // A plan's numbers are in the unit that wrote it. Missing unit is deliberately legacy-compatible:
@@ -439,16 +472,22 @@ export function parsePlan(raw, destinationUnit = 'kg') {
   const exUnit = Object.fromEntries(Object.entries(data.exUnit && typeof data.exUnit === 'object' && !Array.isArray(data.exUnit) ? data.exUnit : {})
     .map(([id, u]) => [known.has(id) ? id : canonicalExId(id), u])
     .filter(([id, u]) => (u === 'kg' || u === 'lb') && inPlan.has(id)))
+  const dates = cleanDates(data.dates, new Set(routines.map(r => r.id)))
   return {
     name: (data.name || '').trim(),
     routines,
     week: data.week || {},
+    dates,
+    // The day the plan takes the calendar over, when it opens with days off: what was there goes from then on.
+    ...(/^\d{4}-\d{2}-\d{2}$/.test(data.start) ? { start: data.start } : {}),
+    variants: cleanVariants(data.variants, new Set(routines.map(r => r.id))),
     exUnit,
+    platesOnly: cleanPlatesOnly(data.platesOnly, new Set(routines.flatMap(r => r.ex.map(e => e.id)))),
     customEx,
     dropped,
     routineCount: routines.length,
     exerciseCount: routines.reduce((n, r) => n + r.ex.length, 0),
-    scheduledDays: WEEK_DAYS.filter(d => data.week?.[d]?.length).length,
+    scheduledDays: WEEK_DAYS.filter(d => data.week?.[d]?.length).length + Object.keys(dates).length,
     // A newer programme format than this app reads is left out rather than half understood.
     programmes: Array.isArray(data.programmes) && !(Number(data.programme_fmt) > PROGRAMME_FMT)
       ? data.programmes.filter(p => p && typeof p === 'object' && !Array.isArray(p)).slice(0, IMPORT_MAX_PROGRAMMES) : [],
@@ -471,14 +510,95 @@ export function importedRoutineName(name, suffix = '', taken = []) {
 }
 
 /**
+ * The routines of a dated plan that are here already: file routine id → yours, by the same name in
+ * the same folder. Only for a plan with dates: its routines are its days ("S1A"), while two people's
+ * "Push" in a "Gym" folder are two routines.
+ */
+export function planUpdates(s, bundle) {
+  const out = {}
+  if (!Object.keys(bundle?.dates || {}).length) return out
+  const used = new Set()
+  const names = new Set((bundle.routines || []).map(r => r.name))
+  // "S1A 2": the number importedRoutineName gave it, when the plan has no "S1A 2" of its own.
+  const numbered = (name, base) => name?.startsWith(base + ' ') && /^\d+$/.test(name.slice(base.length + 1)) && !names.has(name)
+  for (const r of bundle.routines || []) {
+    const folder = typeof r.folder === 'string' ? cleanFolder(r.folder) : ''
+    const there = folder && r.name ? (s.routines || []).filter(x => x.folder === folder && !used.has(x.id)) : []
+    const mine = there.find(x => x.name === r.name) || there.find(x => numbered(x.name, r.name))
+    if (mine) { used.add(mine.id); out[r.id] = mine.id }
+  }
+  return out
+}
+
+/** Where a dated plan stands: 'missing', 'added' (its routines are here) or 'active'
+ *  (your calendar runs on it: the last day planned from today on is one of its). */
+export function datedPlanState(s, bundle, today) {
+  const mine = new Set(Object.values(planUpdates(s, bundle)))
+  if (!mine.size) return 'missing'
+  const ahead = dayPicks(s).filter(([iso, ids]) => iso >= today && ids.some(id => s.routines.some(r => r.id === id)))
+  const last = ahead.sort(([a], [b]) => (a < b ? -1 : 1)).at(-1)
+  return last?.[1].some(id => mine.has(id)) ? 'active' : 'added'
+}
+
+/** Puts a dated plan that is here on the calendar from `from` on, in place of what was planned. Its routines stay as you left them. */
+export function activateDatedPlan(s, bundle, from) {
+  for (const iso of Object.keys(s.dayPlan || {})) if (iso >= from) setDayPick(s, iso, null)
+  writePlanDates(s, bundle.dates, planUpdates(s, bundle), from)
+}
+
+/**
+ * The weeks of a dated plan that can still be changed, soonest first: [{ week, options, picked }].
+ * An option is offered while one of its free days is still ahead; `picked` is the one the calendar
+ * follows now, or null for the week as planned. `locked` are dates not to touch (already trained).
+ */
+export function planWeeks(s, bundle, today, locked = new Set()) {
+  const ids = planUpdates(s, bundle), weeks = new Map()
+  const open = iso => iso >= today && !locked.has(iso)
+  for (const v of bundle.variants || []) {
+    if (!Object.entries(v.days).some(([iso, id]) => id === 'rest' && open(iso))) continue
+    if (!weeks.has(v.week)) weeks.set(v.week, { week: v.week, options: [], picked: null })
+    weeks.get(v.week).options.push(v)
+  }
+  const follows = v => Object.entries(v.days).every(([iso, id]) => !open(iso) || (id === 'rest' ? s.dayPlan?.[iso] === 'rest' : s.dayPlan?.[iso] === ids[id]))
+  for (const w of weeks.values()) w.picked = w.options.find(follows) || null
+  return [...weeks.values()].sort((a, b) => (a.week < b.week ? -1 : 1))
+}
+
+/** Takes one of a week's options, or with null puts the week back as planned. Days gone by or trained stay. */
+export function pickPlanWeek(s, bundle, week, variant, today, locked = new Set()) {
+  const ids = planUpdates(s, bundle)
+  const touched = new Set((bundle.variants || []).filter(v => v.week === week).flatMap(v => Object.keys(v.days)))
+  for (const iso of touched) {
+    if (iso < today || locked.has(iso)) continue
+    const to = variant?.days[iso] ?? bundle.dates?.[iso] ?? null
+    setDayPick(s, iso, to === 'rest' ? 'rest' : to && [].concat(to).map(id => ids[id]).filter(Boolean))
+  }
+}
+
+// The days before `from` are left alone: they are over, whichever plan they were of.
+function writePlanDates(s, dates, ridMap, from = '', start = '') {
+  const days = Object.entries(dates || {}).sort(([a], [b]) => (a < b ? -1 : 1)).filter(([iso]) => iso >= from)
+  if (!days.length) return
+  const clear = start && start < days[0][0] ? start : days[0][0]
+  for (const iso of Object.keys(s.dayPlan || {})) if (iso >= clear && iso >= from) setDayPick(s, iso, null)
+  for (const [iso, ids] of days) setDayPick(s, iso, ids.map(id => ridMap[id]).filter(Boolean))
+}
+
+/**
  * Merge a parsed bundle into a draft state `s` (call inside store.update).
  *  - customs: match name + body part, preferring exact equipment; unknown equipment can match
  *  - routines: always added as NEW routines (fresh ids) — never overwrites yours; with `rename`
  *    a name you already have gets a number ("Leg Day 2"), as from a share link
  *  - schedule: optional; when on, the shared week REPLACES yours (days the shared plan
- *    leaves empty become rest days — a half-overwritten week would silently mix two plans)
+ *    leaves empty become rest days — a half-overwritten week would silently mix two plans).
+ *    A plan with `dates` also replaces the days you planned by hand from its first date on, so
+ *    importing a newer version of it never leaves the old sessions between the new ones;
+ *    with `from` (today) the days before it stay as they are
+ *  - update: a newer version of a plan written for the calendar takes the place of the one you have
+ *    (planUpdates): those routines keep their id, so the days and the logged workouts still point
+ *    at them, and take the new exercises and notes
  */
-export function mergePlan(s, bundle, { schedule, rename = false } = {}) {
+export function mergePlan(s, bundle, { schedule, rename = false, update = false, from } = {}) {
   const destination = planUnit(s.unit == null ? 'kg' : s.unit)
   if (!destination) unitError()
   const source = convertedBundle(bundle, destination)
@@ -500,7 +620,16 @@ export function mergePlan(s, bundle, { schedule, rename = false } = {}) {
     s.customEx.push({ ...clean, id: nid, ...(clean.secondaries ? { sm: clean.secondaries } : {}), custom: true })
   })
   const ridMap = {}
+  const known = update ? planUpdates(s, source) : {}
   source.routines.forEach(r => {
+    const mine = known[r.id] && s.routines.find(x => x.id === known[r.id])
+    if (mine) {
+      ridMap[r.id] = mine.id
+      mine.ex = (r.ex || []).map(e => ({ ...e, id: exIdMap[e.id] || canonicalExId(e.id) }))
+      if (routineNoteOf(r)) mine.note = routineNoteOf(r)
+      else delete mine.note
+      return
+    }
     const nid = uid()
     ridMap[r.id] = nid
     s.routines.push({
@@ -512,6 +641,7 @@ export function mergePlan(s, bundle, { schedule, rename = false } = {}) {
       ...(r.prog ? { prog: r.prog } : {}),
       ...(r.excludeFromProgression === true ? { excludeFromProgression: true } : {}),
       ...(routineNoteOf(r) ? { note: routineNoteOf(r) } : {}),
+      ...(typeof r.folder === 'string' && cleanFolder(r.folder) ? { folder: cleanFolder(r.folder) } : {}),
       ex: (r.ex || []).map(e => ({ ...e, id: exIdMap[e.id] || canonicalExId(e.id) }))
     })
   })
@@ -524,6 +654,12 @@ export function mergePlan(s, bundle, { schedule, rename = false } = {}) {
       const ids = [].concat(val).map(oldId => ridMap[oldId]).filter(Boolean)
       if (ids.length) s.week[d] = ids
     })
+    writePlanDates(s, source.dates, ridMap, from, source.start)
+  }
+  for (const id of source.platesOnly || []) {
+    if (s.loadKind?.[id]?.kind || s.barWeights?.[id] != null) continue
+    if (usesBar(id)) s.barWeights = { ...(s.barWeights || {}), [id]: 0 }   // 0 is "no bar" (lib/bar.ts)
+    else s.loadKind = withLoadKind(s.loadKind, id, 'pairs')
   }
   // An exercise the plan shows in a unit of its own (#657) is pinned the same here, unless this
   // profile already made its own choice for it.

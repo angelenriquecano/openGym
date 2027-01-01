@@ -140,6 +140,54 @@ describe('buildWidgetSnapshot: the configurable widget\'s blocks', () => {
   })
 })
 
+describe('buildWidgetSnapshot: the plan widget', () => {
+  it('has this calendar week and the next, with the exercises of the days to come', () => {
+    const { plan } = buildWidgetSnapshot(S(), { today: TODAY })
+    expect(plan).toHaveLength(14)
+    expect(plan[0].iso).toBe('2026-10-12')
+    expect(plan[13].iso).toBe('2026-10-25')
+    expect(plan[0]).toMatchObject({ name: null })
+    expect(plan[2]).toMatchObject({ iso: TODAY, name: 'Push', done: false, ids: ['r1'], count: 2 })
+    expect(plan[2].time).toMatch(/^~\d+ min$/)
+    // Friday's exercises too: the widget shows them on Friday without the app being opened.
+    expect(plan[4].exercises).toHaveLength(1)
+    expect(plan[4].exercises[0].line).toMatch(/5 × 5/)
+    expect(plan[2].more).toBeUndefined()
+  })
+
+  it('says which rest day was freed by hand', () => {
+    const { plan, labels } = buildWidgetSnapshot({ ...S(), dayPlan: { '2026-10-16': 'rest' } }, { today: TODAY })
+    expect(plan[4]).toMatchObject({ iso: '2026-10-16', name: null, free: true })
+    expect(plan[0].free).toBeUndefined()
+    expect(labels.freeDay).toBe('Free day')
+  })
+
+  it('says what was trained on the days that are over, and how many exercises are left out', () => {
+    const workouts = [{ id: 'w1', d: '2026-10-13', end: 1, name: 'Kettlebells', routineIds: [], entries: [] }]
+    const long = { id: 'r3', name: 'Long', ex: Array.from({ length: 11 }, () => ({ id: '0025', sets: 3, reps: 8 })) }
+    const { plan } = buildWidgetSnapshot(S({ workouts, routines: [push, legs, long], week: { 1: ['r1'], 3: ['r3'] } }), { today: TODAY })
+    // Monday was planned and missed, Tuesday trained without a plan.
+    expect(plan[0]).toMatchObject({ name: 'Push', done: false })
+    expect(plan[0].exercises).toBeUndefined()
+    expect(plan[1]).toMatchObject({ name: 'Kettlebells', done: true })
+    expect(plan[2]).toMatchObject({ count: 11, more: 3 })
+  })
+
+  it('counts cardio by its minutes', () => {
+    const walk = { id: 'r4', name: 'Walk', ex: [{ id: '0025', mode: 'cardio', sets: 1, min: 40 }] }
+    const { plan } = buildWidgetSnapshot(S({ routines: [walk], week: { 3: ['r4'] } }), { today: TODAY })
+    expect(plan[2].time).toBe('~40 min')
+  })
+
+  it('counts intervals by their clock', () => {
+    const hiit = { sg: 'h', sgRest: 90, sgCircuit: { mode: 'intervals', work: 30, rest: 30, rounds: 3 }, mode: 'time', sets: 3, sec: 30 }
+    const r = { id: 'r5', name: 'HIIT', ex: ['0025', '0043', '0463', '0630'].map(id => ({ id, ...hiit })) }
+    const { plan } = buildWidgetSnapshot(S({ routines: [r], week: { 3: ['r5'] } }), { today: TODAY })
+    // 3 rounds of 4 × 1:00, a minute more after the first two, no rest after the last
+    expect(plan[2].time).toBe('~14 min')
+  })
+})
+
 describe('startWidgetSync', () => {
   let state, subs, writes
   const useStore = {

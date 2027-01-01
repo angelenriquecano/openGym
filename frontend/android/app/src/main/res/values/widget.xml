@@ -25,4 +25,15 @@
     <string name="widget_empty">Open openGym once to fill this in.</string>
 
     <style name="WidgetConfigTheme" parent="@android:style/Theme.Material.Light.Dialog.NoActionBar" />
+
+    <!-- The plan widget (OpenGymPlanWidgetProvider) and its preview in the widget picker. -->
+    <string name="plan_widget_name">openGym plan</string>
+    <string name="plan_widget_desc">Today\'s exercises and your week.</string>
+    <string name="plan_preview_today">Today · Full body A</string>
+    <string name="plan_preview_ex1">Kettlebell swing</string>
+    <string name="plan_preview_ex2">Goblet squat</string>
+    <string name="plan_preview_ex3">Dumbbell row</string>
+    <string name="plan_preview_a">Full body A</string>
+    <string name="plan_preview_b">Full body B</string>
+    <string name="plan_preview_rest">Rest day</string>
 </resources>

@@ -11,7 +11,7 @@ import { platformNow } from '../lib/platform-now.js'
 //
 // The iPhone app opens the video in YouTube instead: its page origin is capacitor://localhost,
 // which can't send a referrer at all.
-export default function YouTubeVideo({ videoId, compact, mini }) {
+export default function YouTubeVideo({ videoId, title, compact, mini }) {
   const [playing, setPlaying] = useState(false)
   const inline = platformNow() !== 'ios'
   const open = e => {
@@ -20,7 +20,7 @@ export default function YouTubeVideo({ videoId, compact, mini }) {
   }
   return <div className={'youtube-video' + (compact ? ' compact' : '')} data-swipe-ignore>
     {playing ? <>
-      <iframe title={t('Watch video') + ' · YouTube'}
+      <iframe title={(title || t('Watch video')) + ' · YouTube'}
         src={'https://www.youtube-nocookie.com/embed/' + videoId + '?autoplay=1&playsinline=1'}
         allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen
         referrerPolicy="strict-origin-when-cross-origin" />
@@ -31,7 +31,7 @@ export default function YouTubeVideo({ videoId, compact, mini }) {
     </> : <button type="button" className={'exlink-card' + (mini ? ' mini' : '')}
       onClick={e => { if (inline) { e.stopPropagation(); setPlaying(true) } else open(e) }}>
       <span className="exlink-icon"><Icon name="play" /></span>
-      <span className="exlink-meta"><span className="exlink-title">{t('Watch video')}</span>
+      <span className="exlink-meta"><span className={'exlink-title' + (title ? ' named' : '')}>{title || t('Watch video')}</span>
         {!mini && <span className="exlink-sub">{inline ? t('Plays from YouTube, and only once you tap') : t('Opens in YouTube')}</span>}</span>
       <Icon name="chevronRight" className="exlink-arr" />
     </button>}
