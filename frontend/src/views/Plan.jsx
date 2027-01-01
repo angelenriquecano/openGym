@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
@@ -21,6 +21,7 @@ import { tappable } from '../lib/use-sheet-keyboard.js'
 import { useListReorder, moved } from '../lib/use-list-reorder.js'
 import { glyphOf, DEFAULT_GLYPH } from '../lib/glyphs.js'
 import { DEMO } from '../lib/demo.js'
+import { offerIncludedPlan, readIncludedPlan } from '../lib/included-plan.ts'
 import { MOBILE } from '../lib/mobile.js'
 import { coachAvailable } from '../lib/coach.js'
 import { queueOf, queueView, loopIds } from '../lib/queue.ts'
@@ -139,6 +140,9 @@ export function undoTakeOut({ id, at, label, snap, mark, marks }) {
   return true
 }
 
+const openIncludedPlan = text => importPlanFile(new Blob([text], { type: 'application/json' }))
+const includedName = text => String(JSON.parse(text).name || t('Plan'))
+
 // The flash a row lands with when a swipe brought it (a duplicate, an undo): one per new value.
 let flashSeq = 0
 
@@ -151,6 +155,17 @@ export default function Plan() {
   const user = useStore(s => s.user)
   const fileRef = useRef(null)
   const [view, setViewState] = useState(readView)
+  // A plan built into this app (lib/included-plan.ts): offered once on its own, then from the menu.
+  const [included, setIncluded] = useState(null)
+  useEffect(() => {
+    let gone = false
+    readIncludedPlan(MOBILE).then(text => {
+      if (gone || !text) return
+      setIncluded(text)
+      if (offerIncludedPlan(text)) openIncludedPlan(text)
+    })
+    return () => { gone = true }
+  }, [])
   const setView = v => {
     setViewState(v)
     try { localStorage.setItem(PLAN_VIEW_KEY, v) } catch { /* private mode: the view just isn't remembered */ }
@@ -172,6 +187,7 @@ export default function Plan() {
       items: [
         { icon: 'share', label: t('Export plan file'), sub: t('A small file a friend can import into their own openGym. Routines only, none of your workouts or weigh-ins.'), disabled: !has, onClick: exportPlanFile },
         { icon: 'note', label: t('Print / Save as PDF'), disabled: !has, onClick: printWholePlan },
+        ...(included ? [{ icon: 'calendar', label: t('Import “{0}”', includedName(included)), onClick: () => openIncludedPlan(included) }] : []),
         { icon: 'download', label: t('Import a plan file'), onClick: () => fileRef.current?.click() },
         { icon: 'qr', label: t('Scan a QR code'), sub: t('A routine from a friend’s phone, the website or the poster by the squat rack.'), onClick: () => import('../components/ScanCode.jsx').then(m => m.scanQrCode()) },
         { icon: 'clipboard', label: t('Load starter plan'), onClick: starterPlanSheet },
@@ -195,7 +211,9 @@ export default function Plan() {
         <button className="iconbtn" data-tour="plan-menu" onClick={openMenu} aria-label={t('Plan options')} title={t('Plan options')}><Icon name="share" /></button>
       </div>
     </div>
-    <input ref={fileRef} type="file" accept="application/json,.json" onChange={pickFile} hidden />
+    {/* No filter on a phone: a plan file downloaded from a chat is often stored as plain text or as
+        bytes, and Android's picker then greyed it out. parsePlan refuses what is not a plan. */}
+    <input ref={fileRef} type="file" accept={MOBILE ? undefined : 'application/json,.json'} onChange={pickFile} hidden />
     <Segmented className="plan-views" tour="plan-views" value={view} onChange={setView}
       options={[{ value: 'schedule', label: t('Schedule') }, { value: 'routines', label: t('Routines') }]} />
     {progChip && <button type="button" className="prog-strip" onClick={() => nav('/plan/programmes')}>
