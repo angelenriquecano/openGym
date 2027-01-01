@@ -26,6 +26,8 @@ import { dbLoadOf } from './dumbbells.ts'
 import { MAX_TRIPLE_SETS, tmAtFor } from './progression.ts'
 import { sequenceOf, REST } from './rotation.js'
 import { loopIds } from './queue.ts'
+import { setDayPick } from './day-pick.ts'
+import { cleanFolder } from './routine-folders.js'
 import { uid, todayISO, DAYN, weekOrder, weekStartOf, exCount, routineCount } from './format.ts'
 import { t, exerciseNameFor, exerciseNameClass } from './i18n-core.ts'
 import { convertStep, convertWeight } from './units.js'
@@ -45,6 +47,18 @@ const PLAN_FMT = 1
 const PROGRAMME_FMT = 1
 const WEEK_DAYS = [1, 2, 3, 4, 5, 6, 0]   // every getDay() index; only the reader's own
                                           // screen puts them in an order (see weekOrder)
+// A plan written for the calendar (weeks that differ: 12 weeks, 3 sessions each) brings `dates`,
+// { "2027-01-04": routine id or ids }, beside or instead of `week`. At most two years of them.
+const MAX_PLAN_DATES = 731
+function cleanDates(v, known) {
+  const out = {}
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return out
+  for (const iso of Object.keys(v).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort().slice(0, MAX_PLAN_DATES)) {
+    const ids = [].concat(v[iso]).filter(id => typeof id === 'string' && known.has(id))
+    if (ids.length) out[iso] = ids
+  }
+  return out
+}
 const PLAN_UNITS = new Set(['kg', 'lb'])
 
 // A plan's numbers are in the unit that wrote it. Missing unit is deliberately legacy-compatible:
@@ -439,16 +453,18 @@ export function parsePlan(raw, destinationUnit = 'kg') {
   const exUnit = Object.fromEntries(Object.entries(data.exUnit && typeof data.exUnit === 'object' && !Array.isArray(data.exUnit) ? data.exUnit : {})
     .map(([id, u]) => [known.has(id) ? id : canonicalExId(id), u])
     .filter(([id, u]) => (u === 'kg' || u === 'lb') && inPlan.has(id)))
+  const dates = cleanDates(data.dates, new Set(routines.map(r => r.id)))
   return {
     name: (data.name || '').trim(),
     routines,
     week: data.week || {},
+    dates,
     exUnit,
     customEx,
     dropped,
     routineCount: routines.length,
     exerciseCount: routines.reduce((n, r) => n + r.ex.length, 0),
-    scheduledDays: WEEK_DAYS.filter(d => data.week?.[d]?.length).length,
+    scheduledDays: WEEK_DAYS.filter(d => data.week?.[d]?.length).length + Object.keys(dates).length,
     // A newer programme format than this app reads is left out rather than half understood.
     programmes: Array.isArray(data.programmes) && !(Number(data.programme_fmt) > PROGRAMME_FMT)
       ? data.programmes.filter(p => p && typeof p === 'object' && !Array.isArray(p)).slice(0, IMPORT_MAX_PROGRAMMES) : [],
@@ -476,7 +492,9 @@ export function importedRoutineName(name, suffix = '', taken = []) {
  *  - routines: always added as NEW routines (fresh ids) — never overwrites yours; with `rename`
  *    a name you already have gets a number ("Leg Day 2"), as from a share link
  *  - schedule: optional; when on, the shared week REPLACES yours (days the shared plan
- *    leaves empty become rest days — a half-overwritten week would silently mix two plans)
+ *    leaves empty become rest days — a half-overwritten week would silently mix two plans).
+ *    A plan with `dates` also replaces the days you planned by hand from its first date on, so
+ *    importing a newer version of it never leaves the old sessions between the new ones
  */
 export function mergePlan(s, bundle, { schedule, rename = false } = {}) {
   const destination = planUnit(s.unit == null ? 'kg' : s.unit)
@@ -512,6 +530,7 @@ export function mergePlan(s, bundle, { schedule, rename = false } = {}) {
       ...(r.prog ? { prog: r.prog } : {}),
       ...(r.excludeFromProgression === true ? { excludeFromProgression: true } : {}),
       ...(routineNoteOf(r) ? { note: routineNoteOf(r) } : {}),
+      ...(typeof r.folder === 'string' && cleanFolder(r.folder) ? { folder: cleanFolder(r.folder) } : {}),
       ex: (r.ex || []).map(e => ({ ...e, id: exIdMap[e.id] || canonicalExId(e.id) }))
     })
   })
@@ -524,6 +543,11 @@ export function mergePlan(s, bundle, { schedule, rename = false } = {}) {
       const ids = [].concat(val).map(oldId => ridMap[oldId]).filter(Boolean)
       if (ids.length) s.week[d] = ids
     })
+    const dates = Object.entries(source.dates || {}).sort(([a], [b]) => (a < b ? -1 : 1))
+    if (dates.length) {
+      for (const iso of Object.keys(s.dayPlan || {})) if (iso >= dates[0][0]) setDayPick(s, iso, null)
+      for (const [iso, ids] of dates) setDayPick(s, iso, ids.map(id => ridMap[id]).filter(Boolean))
+    }
   }
   // An exercise the plan shows in a unit of its own (#657) is pinned the same here, unless this
   // profile already made its own choice for it.

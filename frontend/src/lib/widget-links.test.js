@@ -4,10 +4,11 @@ import { parseWidgetLink, runWidgetLink } from './widget-links.js'
 // What a tap on a widget opens (the links are built in ios/App/App/WidgetViews.swift and
 // android/.../OpenGymWidgetProvider.java: keep the three in step).
 describe('parseWidgetLink', () => {
-  it('reads the four links', () => {
+  it('reads the links', () => {
     expect(parseWidgetLink('opengym://home')).toEqual({ to: '/' })
     expect(parseWidgetLink('opengym://stats')).toEqual({ to: '/stats' })
     expect(parseWidgetLink('opengym://stats/')).toEqual({ to: '/stats' })
+    expect(parseWidgetLink('opengym://plan')).toEqual({ to: '/plan' })
     expect(parseWidgetLink('opengym://weigh-in')).toEqual({ action: 'weigh-in' })
     expect(parseWidgetLink('opengym://start?r=r1,r2')).toEqual({ action: 'start', ids: ['r1', 'r2'] })
     expect(parseWidgetLink('opengym://start')).toEqual({ action: 'start', ids: [] })

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widgets' words outside the app's own data, in Spanish (values/widget.xml has them all). -->
+<resources>
+    <string name="plan_widget_name">Plan de openGym</string>
+    <string name="plan_widget_desc">Los ejercicios de hoy y tu semana.</string>
+    <string name="plan_preview_today">Hoy · Cuerpo completo A</string>
+    <string name="plan_preview_ex1">Swing con kettlebell</string>
+    <string name="plan_preview_ex2">Sentadilla goblet</string>
+    <string name="plan_preview_ex3">Remo con mancuerna</string>
+    <string name="plan_preview_a">Cuerpo completo A</string>
+    <string name="plan_preview_b">Cuerpo completo B</string>
+    <string name="plan_preview_rest">Día de descanso</string>
+    <string name="widget_kind_week">Esta semana</string>
+    <string name="widget_empty">Abre openGym una vez para rellenar esto.</string>
+</resources>

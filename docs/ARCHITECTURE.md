@@ -180,7 +180,8 @@ packages are put together and signed on the release machine (`scripts/android/bu
 - **Widgets and the Live Activity** (`ios/App/OpenGymWidgets`): the page writes a small snapshot to
   the App Group (`lib/widgets.js` → `WidgetBridgePlugin.swift`), the widgets read it. On Android the
   same snapshot goes to SharedPreferences (`WidgetBridgePlugin.java`) and `OpenGymWidgetProvider.java`
-  draws the Home Screen widget. A tap opens an `opengym://` link the page routes (`lib/widget-links.js`).
+  draws the Home Screen widget; `OpenGymPlanWidgetProvider.java` draws the plan widget (today's
+  exercises and the week, from the snapshot's `plan`). A tap opens an `opengym://` link the page routes (`lib/widget-links.js`).
 - **Animation packs** (`ios/App/AnimationPacksDownloader`, `AnimationPacksPlugin.swift`): the
   sharper animation sizes as Apple-hosted Background Assets.
 

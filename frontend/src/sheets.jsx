@@ -3638,7 +3638,8 @@ export function importPlanFile(f, onRead) {
 export const planImportSheet = bundle => ui().openSheet(close => <PlanImport bundle={bundle} close={close} />)
 
 function PlanImport({ bundle, close }) {
-  const [schedule, setSchedule] = useState(false)
+  // A plan written for the calendar is its dates: on unless you switch it off.
+  const [schedule, setSchedule] = useState(Object.keys(bundle.dates || {}).length > 0)
   const apply = () => {
     update(s => mergePlan(s, bundle, { schedule, rename: true }))
     close()

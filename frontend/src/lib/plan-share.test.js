@@ -599,3 +599,40 @@ describe('mergePlan with rename', () => {
     expect(s.routines.map(r => r.name)).toEqual(['Leg Day', 'leg day 2', 'Leg Day', 'Arms'])
   })
 })
+
+describe('a plan written for the calendar (dates)', () => {
+  const file = {
+    opengym_plan: 1, unit: 'kg', week: {}, name: 'Block',
+    routines: [
+      { id: 'a', name: 'W1 A', folder: ' Block ', ex: [{ id: '0534', sets: 2, reps: 10 }] },
+      { id: 'b', name: 'W2 A', folder: 'Block', ex: [{ id: '0534', sets: 2, reps: 12 }] },
+    ],
+    dates: { '2027-01-04': 'a', '2027-01-11': ['b'], '2027-01-18': 'gone', 'not a date': 'a', __proto__x: 'a' },
+  }
+  const state = over => ({ unit: 'kg', routines: [], week: { 2: ['mine'] }, dayPlan: {}, customEx: [], ...over })
+
+  it('reads the dates that name a routine of the file, and counts them as scheduled', () => {
+    const b = parsePlan(JSON.stringify(file))
+    expect(b.dates).toEqual({ '2027-01-04': ['a'], '2027-01-11': ['b'] })
+    expect(b.scheduledDays).toBe(2)
+    expect(parsePlan({ ...file, dates: [1, 2] }).dates).toEqual({})
+  })
+
+  it('puts each session on its date, in its folder, and only with the schedule on', () => {
+    const s = state()
+    const { ids } = mergePlan(s, parsePlan(file), { schedule: true })
+    expect(s.dayPlan).toEqual({ '2027-01-04': ids[0], '2027-01-11': ids[1] })
+    expect(s.week).toEqual({})
+    expect(s.routines.map(r => r.folder)).toEqual(['Block', 'Block'])
+    const off = state()
+    mergePlan(off, parsePlan(file), { schedule: false })
+    expect(off.dayPlan).toEqual({})
+    expect(off.week).toEqual({ 2: ['mine'] })
+  })
+
+  it('a newer version of the plan leaves none of the old dates between its own, and the past alone', () => {
+    const s = state({ dayPlan: { '2027-01-02': 'mine', '2027-01-06': 'old', '2027-03-01': 'old' } })
+    const { ids } = mergePlan(s, parsePlan(file), { schedule: true })
+    expect(s.dayPlan).toEqual({ '2027-01-02': 'mine', '2027-01-04': ids[0], '2027-01-11': ids[1] })
+  })
+})

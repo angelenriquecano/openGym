@@ -21,12 +21,16 @@
 // Since v1.4.5 it also has `logger`: the running workout's next sets, so the widget can log one
 // (lib/widget-logger.js).
 //
+// `plan` is what Android's plan widget draws (OpenGymPlanWidgetProvider.java): this calendar week
+// and the next, day by day, with the exercises of the days still to come and about how long each
+// takes. Two weeks, so it stays right for days without the app being opened.
+//
 // Phone app only. Nothing here runs on the web.
 import { stripBidi } from './bidi.js'
 import { MOBILE, nativePlatform } from './mobile.js'
 import { EXIDX } from './exercises.ts'
 import { t, tn, dateLocale } from './i18n.js'
-import { effectiveRoutines, exLine, bestWeightForEntry, sessionVolume, lastBW } from './history.ts'
+import { effectiveRoutines, exLine, modeOf, bestWeightForEntry, sessionVolume, lastBW } from './history.ts'
 import { streakInfo } from './streak.ts'
 import { levelOf } from './levels.js'
 import { challengesOn, monthChallenges, progressOf } from './challenges.js'
@@ -40,6 +44,7 @@ import { speedUnitOf } from './speed.js'
 import { isOn } from './modules.js'
 import { viewTarget, exUnitOf, shownWeight } from './ex-unit.js'
 import { buildLogger } from './widget-logger.js'
+import { estimateMinutes } from './session-builder.js'
 
 export const WIDGET_SNAPSHOT_VERSION = 2
 // What the weight goal's little curve draws: the last weigh-ins.
@@ -50,12 +55,79 @@ export const WIDGET_KINDS = ['streak', 'weight', 'week', 'next', 'records', 'vol
 export const WIDGET_DAYS = 8
 // What the large widget lists of today's plan.
 export const WIDGET_EXERCISES_MAX = 8
+// The plan widget's days: this calendar week and the next.
+export const WIDGET_PLAN_DAYS = 14
 const WRITE_DEBOUNCE_MS = 1000
 
 // Title-cased as the app shows it; a widget has no CSS to do it (lib/format.js exerciseNameText).
 const nameOfCfg = cfg => (EXIDX[cfg?.id] ? exerciseNameText(EXIDX[cfg.id]) : String(cfg?.name || cfg?.n || cfg?.id || ''))
 const routineIdsOf = w => (Array.isArray(w?.routineIds) ? w.routineIds : w?.routineId ? [w.routineId] : [])
 const shift = (iso, days) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + days); return isoOf(d) }
+
+// The name without the English one a translated name carries in parentheses: no room for it.
+function shortName (cfg) {
+  const name = nameOfCfg(cfg), en = EXIDX[cfg?.id]?.n
+  const tail = en ? ` (${en})`.toLowerCase() : ''
+  return tail && name.toLowerCase().endsWith(tail) ? name.slice(0, -tail.length) : name
+}
+
+// The exercises of a day's routines, each with its name and its target as the app writes it.
+function exercisesOf (S, routines, nameOf = nameOfCfg) {
+  const speed = speedUnitOf(S)
+  return routines.flatMap(r => r.ex || []).slice(0, WIDGET_EXERCISES_MAX).map(cfg => {
+    let line = ''
+    // In the exercise's own weight unit when it has one (#657).
+    try { line = stripBidi(exLine(viewTarget(S, cfg.id, cfg), exUnitOf(S, cfg.id), speed)) } catch { line = '' }
+    return { name: nameOf(cfg), line }
+  })
+}
+
+// Whether a day's routines are all covered by a workout logged that day. A coach-queue session
+// is never covered that way.
+function loggedOn (S, iso, routines) {
+  const queueIds = queueOf(S)?.ids || []
+  const logged = (S.workouts || []).filter(w => w && w.d === iso)
+  return routines.every(r => !queueIds.includes(r.id) && logged.some(w => routineIdsOf(w).includes(r.id)))
+}
+
+// About how long a day's routines take: the session builder's estimate, and cardio as planned.
+function minutesOf (routines) {
+  const all = routines.flatMap(r => r.ex || [])
+  const cardio = all.filter(c => modeOf(c) === 'cardio')
+  return estimateMinutes(all.filter(c => modeOf(c) !== 'cardio')) +
+    Math.round(cardio.reduce((n, c) => n + Math.max(1, c.sets || 1) * (Number(c.min) || 0), 0))
+}
+
+// The plan widget's two weeks (Android). A day that is over says what was trained, not what had
+// been planned; one still to come has its exercises, so the widget can turn the page at midnight.
+function planOf (S, weekFrom, today) {
+  const out = []
+  for (let i = 0; i < WIDGET_PLAN_DAYS; i++) {
+    const iso = shift(weekFrom, i)
+    const wd = new Date(iso + 'T12:00:00').toLocaleDateString(dateLocale(), { weekday: 'short' })
+    const trained = (S.workouts || []).filter(w => w && w.d === iso)
+    const trainedName = deriveSessionName(trained.map(w => w.name || '')) || ''
+    let routines = []
+    try { routines = effectiveRoutines(S, iso).filter(r => (r.ex || []).length) } catch { routines = [] }
+    if (iso < today && trained.length) { out.push({ iso, wd, name: trainedName || t('Workout'), done: true }); continue }
+    if (!routines.length) {
+      out.push(trained.length ? { iso, wd, name: trainedName || t('Workout'), done: true } : { iso, wd, name: null })
+      continue
+    }
+    const day = { iso, wd, name: deriveSessionName(routines.map(r => r.name || '')) || t('Workout'), done: loggedOn(S, iso, routines) }
+    if (iso >= today) {
+      const mins = minutesOf(routines)
+      day.ids = routines.map(r => r.id).filter(Boolean)
+      day.count = routines.reduce((n, r) => n + r.ex.length, 0)
+      day.time = mins > 0 ? '~' + t('{0} min', mins) : ''
+      day.exercises = exercisesOf(S, routines, shortName)
+      const more = day.count - day.exercises.length
+      if (more > 0) day.more = more
+    }
+    out.push(day)
+  }
+  return out
+}
 
 // One day of the plan as the widget shows it. The exercises only for today: the other days are a
 // name and a count, which is all a widget has room for.
@@ -72,18 +144,10 @@ function dayOf (S, iso, today) {
     count: routines.reduce((n, r) => n + (r.ex || []).length, 0),
   }
   if (iso === today) {
-    const speed = speedUnitOf(S)
-    day.exercises = routines.flatMap(r => r.ex || []).slice(0, WIDGET_EXERCISES_MAX).map(cfg => {
-      let line = ''
-      // In the exercise's own weight unit when it has one (#657).
-      try { line = stripBidi(exLine(viewTarget(S, cfg.id, cfg), exUnitOf(S, cfg.id), speed)) } catch { line = '' }
-      return { name: nameOfCfg(cfg), line }
-    })
+    day.exercises = exercisesOf(S, routines)
     // Logged already (as the Home screen's today row says it): every routine of the day covered
     // by a workout from today. A coach-queue session is never covered that way.
-    const queueIds = queueOf(S)?.ids || []
-    const logged = (S.workouts || []).filter(w => w && w.d === today)
-    day.done = routines.every(r => !queueIds.includes(r.id) && logged.some(w => routineIdsOf(w).includes(r.id)))
+    day.done = loggedOn(S, iso, routines)
   }
   return day
 }
@@ -232,6 +296,7 @@ export function buildWidgetSnapshot (S, { today = todayISO() } = {}) {
     accent: pair?.accent || '#a3e635',
     ink: pair?.ink || '#0c0e12',
     days,
+    plan: planOf(st, weekFrom, today),
     week: { done: week.done || 0, planned: week.planned || 0 },
     // v1.4.5 (#753): what is left of the week's plan, { left, of }, or null with no plan (a
     // rotation without a weekly target). The native widgets do not read it yet.
@@ -272,6 +337,8 @@ export function buildWidgetSnapshot (S, { today = todayISO() } = {}) {
       nothingPlanned: t('Nothing planned'),
       noWeighIn: t('No weigh-ins yet'),
       startNow: t('Start'),
+      // Android's plan widget: {0} is filled in there, by how many rows it has room for.
+      andMore: t('and {0} more', '{0}'),
       // Android's "What to show" screen, in the app's language (OpenGymWidgetConfigure.java).
       whatToShow: t('What to show'),
       secondThing: t('And beside it'),
