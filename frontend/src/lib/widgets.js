@@ -45,6 +45,7 @@ import { isOn } from './modules.js'
 import { viewTarget, exUnitOf, shownWeight } from './ex-unit.js'
 import { buildLogger } from './widget-logger.js'
 import { estimateMinutes } from './session-builder.js'
+import { cleanCircuit, plannedLength } from './circuit.js'
 
 export const WIDGET_SNAPSHOT_VERSION = 2
 // What the weight goal's little curve draws: the last weigh-ins.
@@ -90,12 +91,25 @@ function loggedOn (S, iso, routines) {
   return routines.every(r => !queueIds.includes(r.id) && logged.some(w => routineIdsOf(w).includes(r.id)))
 }
 
-// About how long a day's routines take: the session builder's estimate, and cardio as planned.
+// About how long a day's routines take: the clock's own length for a group that runs on one
+// (intervals, EMOM, AMRAP), cardio as planned, the session builder's estimate for the rest.
 function minutesOf (routines) {
-  const all = routines.flatMap(r => r.ex || [])
-  const cardio = all.filter(c => modeOf(c) === 'cardio')
-  return estimateMinutes(all.filter(c => modeOf(c) !== 'cardio')) +
-    Math.round(cardio.reduce((n, c) => n + Math.max(1, c.sets || 1) * (Number(c.min) || 0), 0))
+  let sec = 0
+  const sets = []
+  for (const r of routines) {
+    const groups = new Map()
+    for (const c of r.ex || []) {
+      const circuit = c.sg ? cleanCircuit(c.sgCircuit) : null
+      if (circuit && circuit.mode !== 'circuit') {
+        const g = groups.get(c.sg) || { cfg: { ...circuit, roundRest: Number(c.sgRest) || 0 }, stations: [] }
+        g.stations.push(c)
+        groups.set(c.sg, g)
+      } else if (modeOf(c) === 'cardio') sec += Math.max(1, c.sets || 1) * (Number(c.min) || 0) * 60
+      else sets.push(c)
+    }
+    for (const g of groups.values()) sec += plannedLength(g.cfg, g.stations) || 0
+  }
+  return estimateMinutes(sets) + Math.round(sec / 60)
 }
 
 // The plan widget's two weeks (Android). A day that is over says what was trained, not what had

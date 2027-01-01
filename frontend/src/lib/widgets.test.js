@@ -171,6 +171,14 @@ describe('buildWidgetSnapshot: the plan widget', () => {
     const { plan } = buildWidgetSnapshot(S({ routines: [walk], week: { 3: ['r4'] } }), { today: TODAY })
     expect(plan[2].time).toBe('~40 min')
   })
+
+  it('counts intervals by their clock', () => {
+    const hiit = { sg: 'h', sgRest: 90, sgCircuit: { mode: 'intervals', work: 30, rest: 30, rounds: 3 }, mode: 'time', sets: 3, sec: 30 }
+    const r = { id: 'r5', name: 'HIIT', ex: ['0025', '0043', '0463', '0630'].map(id => ({ id, ...hiit })) }
+    const { plan } = buildWidgetSnapshot(S({ routines: [r], week: { 3: ['r5'] } }), { today: TODAY })
+    // 3 rounds of 4 × 1:00, a minute more after the first two, no rest after the last
+    expect(plan[2].time).toBe('~14 min')
+  })
 })
 
 describe('startWidgetSync', () => {
